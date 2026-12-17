@@ -1,0 +1,205 @@
+let S = null;
+const $ = id => document.getElementById(id);
+const fmt = (v,d=1) => v==null ? "—" : Number(v).toFixed(d).replace(/\.0$/,"");
+
+async function init(){
+  S = await (await fetch("/api/state")).json();
+  $("updated").textContent = "updated " + S.updated;
+  fill($("model"), Object.keys(S.models));
+  fill($("config"), S.configs);
+  fill($("engine"), S.engines);
+  ["model","config","engine"].forEach(id => $(id).onchange = () => { if(id==="config") syncSxm2(); if(id==="model") fillTquant(); fillQuant(); calc(); });
+  $("ctx").onchange = () => { fillQuant(); calc(); };
+  $("quant").onchange = calc;
+  $("tquant").onchange = calc;
+  $("users").oninput = () => { $("u-val").textContent = $("users").value; calc(); };
+  $("price").oninput = calc;
+  $("sxm2extra").oninput = () => { sxm2Touched = true; calc(); };
+  $("ramgb").oninput = calc;
+  $("nvmegb").oninput = calc;
+  $("btn-card").onclick = fetchCard;
+  $("btn-sync").onclick = doSync;
+  fillQuant();
+  fillTquant();
+  syncSxm2();
+  calc();
+}
+
+function fillTquant(){
+  const m = $("model").value;
+  const t = (S.tables||{})[m] || {};
+  const opts = ["pack"];
+  const sel = $("tquant");
+  for (const dt of ["BF16","F16","F32","F8_E4M3","F8_E8M0","I8"])
+    if (t[dt]) opts.push(dt);
+  const prev = sel.value;
+  sel.innerHTML = opts.map(o => o==="pack"
+    ? `<option value="pack">pack (compressed)</option>`
+    : `<option value="${o}">${o} HF · ${t[o].gb} GB ×${t[o].shards}</option>`).join("");
+  const d = (S.table_defaults||{})[m] || "pack";
+  sel.value = opts.includes(prev) ? prev : (opts.includes(d) ? d : "pack");
+}
+
+let sxm2Touched = false;
+function syncSxm2(){
+  const sxm2 = $("config").value.includes("SXM2");
+  $("sxm2box").style.display = sxm2 ? "" : "none";
+  if (sxm2 && !sxm2Touched)
+    $("sxm2extra").value = $("config").value.startsWith("4x") ? 560 : 280;
+}
+
+function cellsFor(model, engine, config){
+  const m = S.models[model];
+  return m.cells.filter(c=>c.engine===engine && c.config===config);
+}
+
+function fillQuant(){
+  const qs = [...new Set(cellsFor($("model").value, $("engine").value, $("config").value)
+    .map(c=>c.quant).filter(q=>q && q!=="-"))];
+  const sel = $("quant"), prev = sel.value;
+  sel.innerHTML = qs.length ? qs.map(q=>`<option>${q}</option>`).join("")
+    : "<option value=''>—</option>";
+  if (qs.includes(prev)) sel.value = prev;
+}
+
+function fill(sel, opts){
+  sel.innerHTML = opts.map(o=>`<option>${o}</option>`).join("");
+}
+
+function cell(){
+  const m = S.models[$("model").value];
+  return m.cells.find(c=>c.engine===$("engine").value && c.config===$("config").value);
+}
+
+async function calc(){
+  const payload = {model:$("model").value, config:$("config").value,
+    engine:$("engine").value, quant:$("quant").value||null,
+    users:+$("users").value, gpu_price:+$("price").value, ctx_k:+$("ctx").value,
+    ram_gb:+$("ramgb").value, nvme_gb:+$("nvmegb").value,
+    sxm2_extra:$("config").value.includes("SXM2") ? +$("sxm2extra").value : 0,
+    table_variant:$("tquant").value};
+  const r = await (await fetch("/api/calc",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})).json();
+  const m = S.models[$("model").value];
+  $("packline").innerHTML = `<b>${r.engine} · ${r.config}:</b> ${m.packs[r.engine]||""}`;
+  set("r-tps", r.tps_per_user, fmt(r.tps_per_user));
+  set("r-total", r.tps_total, fmt(r.tps_total));
+  set("r-ram", r.ram_gb, r.ram_gb==null?null:fmt(r.ram_gb)+" GB");
+  set("r-dollar", r.tps_per_1k, r.tps_per_1k==null?null:fmt(r.tps_per_1k)+" t/s");
+  set("r-pu50", r.usd_per_user_at_50, r.usd_per_user_at_50==null?null:"$"+fmt(r.usd_per_user_at_50,0));
+  const v = $("verdict");
+  v.className = "verdict" + (r.status==="x" ? " x" : "");
+  v.textContent = r.verdict || (r.interp ?
+    `${fmt(r.tps_per_user)} t/s per user at ${payload.users} user(s) — ${r.interp}` : "");
+  $("m-quant").textContent = r.quant ? "quant: "+r.quant : "quant: —";
+  $("m-ctx").textContent = r.ctx_k ? "ctx: "+r.ctx_k+"K" : "";
+  $("m-vram").textContent = r.vram_gb ? "VRAM pool: "+r.vram_gb+" GB" : "";
+  $("m-maxu").textContent = r.max_users ? "max users: "+r.max_users : "";
+  $("m-interp").innerHTML = badge(r.interp || r.status);
+  $("anchors").textContent = (r.anchors||[]).map(a=>`${a.u}u=${a.tps}`).join("  ·  ");
+  const ph = r.physics;
+  const SEG = {w:"weights",kv:"KV cache",mtp:"MTP/graphs",act:"activations",
+               tier:"RAM expert tier",res:"engine reserve",os:"OS / RAM keep",
+               ple:"PLE in RAM",table:"streamed table",spill:"NVMe spill"};
+  $("legend").innerHTML = Object.entries(SEG).map(([k,l]) =>
+    `<span class="chip"><i class="sw seg-${k}"></i>${l}</span>`).join("");
+  const pl = $("pools");
+  pl.querySelectorAll(".poolrow").forEach(e=>e.remove());
+  pl.insertAdjacentHTML("beforeend", (ph && ph.pools) ?
+    (ph.kv_derivation ? `<div class="poolrow"><div class="poolname">KV derived</div><div class="poolparts" style="grid-area:bar;grid-row:1">${ph.kv_derivation}</div></div>` : "") +
+    (r.table_used ? `<div class="poolrow"><div class="poolname">Table</div><div class="poolparts" style="grid-area:bar;grid-row:1">${r.table_used} (HF header scan; sizes are exact on-disk bytes)</div></div>` : "") +
+    ph.pools.map(p=>{
+    const over = p.used > p.max;
+    return `<div class="poolrow"><div class="poolname">${p.name}</div>` +
+      `<div class="poolbar">` +
+      p.segments.filter(s=>s.gb>0.01).map(s=>
+        `<div class="seg seg-${s.cls}" style="width:${Math.min(100,100*s.gb/p.max)}%" title="${s.label} ${s.gb} GB"></div>`).join("") +
+      `<span class="poolnum mono${over?' over':''}">${p.used} / ${p.max} GB · ${p.pct}%</span></div>` +
+      `<div class="poolparts">${p.parts}</div></div>`;
+  }).join("") : "");
+  $("m-ceiling").textContent = (ph ? `bandwidth ceiling: ${ph.ceiling_tps_user} t/s/user (residency ${Math.round(ph.resident_frac*100)}%) · max users by KV: ${ph.max_users_kv}` : "") + (r.box_cost ? ` · box cost: $${fmt(r.box_cost,0)}${r.sxm2_extra?` (incl. carrier+cooling $${fmt(r.sxm2_extra,0)})`:""}` : "");
+  $("physics").innerHTML = ph ? [
+    ...(ph.ok||[]).map(s=>`<div class="p-ok">✓ ${s}</div>`),
+    ...(ph.warns||[]).map(s=>`<div class="p-warn">⚠ ${s}</div>`),
+    ...(ph.fails||[]).map(s=>`<div class="p-fail">✗ ${s}</div>`),
+    `<div class="p-note">${ph.assumptions}</div>`].join("") : "";
+  const mx = $("matrix");
+  let mhtml = "";
+  if(r.baseline){
+    const b = r.baseline, f = b.floors;
+    mhtml += `<div class="mx-baseline mono"><b>Architecture floor (engine-agnostic):</b> weights ${b.weights_gb} GB · KV ${b.kv_gb_user} GB/user @${payload.ctx_k}K = ${b.kv_gb_total} GB · table ${b.table_gb} GB · pools VRAM ${b.pools.vram} + RAM ${b.pools.ram} + NVMe ${b.pools.nvme} GB → ${f.all_vram ? "fits fully in VRAM" : f.vram_ram ? "needs RAM tier" : f.vram_ram_ssd ? "needs SSD streaming" : "EXCEEDS ALL POOLS"}</div>`;
+  }
+  mhtml += (r.matrix||[]).map(m=>{
+    const icon = {x:"✗",spill:"⛔",tier:"⚠",resident:"✓"}[m.cls]||"·";
+    const detail = m.fails.length ? "✗ "+m.fails.join("; ")
+                 : m.warns.length ? "⚠ "+m.warns.join("; ") : m.notes;
+    return `<div class="mxrow ${m.cls}${m.engine===payload.engine?" sel":""}">`+
+      `<div class="mxname">${icon} ${m.engine}</div>`+
+      `<div class="mxstate mono">${m.state} · ${m.placement} · KV ${m.kv_gb} GB · ceiling ${m.ceiling} t/s/user</div>`+
+      `<div class="mxnotes">${detail}</div></div>`;
+  }).join("");
+  mx.innerHTML = mhtml;
+  $("src").textContent = r.src || "no published source for this cell";
+  $("formula").textContent = r.formula ? r.formula + (r.decay_exponent!=null?`, alpha=${r.decay_exponent}`:"") : "";
+}
+
+function set(id, raw, text){
+  const el = $(id);
+  el.textContent = text ?? "—";
+  el.classList.toggle("bad", raw==null || raw===0);
+}
+
+function badge(st){
+  const map = {m:"measured",e:"estimate",measured:"measured",interpolated:"interpolated",
+    extrapolated:"extrapolated",x:"structural fail","-":"no data",flat:"flat"};
+  const cls = {measured:"m",m:"m",estimate:"e",e:"e",interpolated:"i",flat:"i",
+    extrapolated:"e",x:"x","-":""}[st] ?? "";
+  if(!st || st==="-") return "";
+  return `<span class="badge ${cls}">${map[st]||st}</span>`;
+}
+
+async function fetchCard(){
+  const box = $("card");
+  box.textContent = "fetching…";
+  const r = await fetch("/api/model-card?repo="+encodeURIComponent($("repo").value));
+  const j = await r.json();
+  if(j.error){ box.textContent = j.error; return; }
+  const bits = [];
+  if(j.arch) bits.push(`arch: ${j.arch.join(",")}`);
+  if(j.params_b) bits.push(`params: ${j.params_b}B`);
+  if(j.context_length) bits.push(j.context_length);
+  if(j.model_name) bits.push(j.model_name);
+  if(j.base_model) bits.push(j.base_model);
+  let html = `<div class="mono">${j.id} · ${bits.map(b=>b.replace(/^.*?:\s*/,"")).join(" · ")}</div>`;
+  if(j.kv_derivation){
+    const d = j.kv_derivation;
+    html += `<div class="mono">KV: ${(d.bytes_per_token_fp16/1024).toFixed(1)} KiB/token fp16 = ${d.formula}` +
+      (d.ngram_shards ? ` · ngram table shards: ${d.ngram_shards}` : "") +
+      (d.ple_layers ? ` · PLE/engram layers: ${d.ple_layers.join(",")}` : "") + `</div>`;
+  }
+  if(j.gguf_files && j.gguf_files.length){
+    html += `<div class="mono">${j.gguf_files.length} GGUF files: ` +
+      j.gguf_files.slice(0,6).map(f=>f.split("/").pop()).join(", ") +
+      (j.gguf_files.length>6 ? " …" : "") + "</div>";
+  }
+  box.innerHTML = html;
+}
+
+async function doSync(){
+  const box = $("syncbox");
+  box.innerHTML = "<p>Refetching engine READMEs → LLM extraction (hy4-flash-free) → SQLite upsert…</p>";
+  let j;
+  try { j = await (await fetch("/api/sync",{method:"POST"})).json(); }
+  catch(e){ box.innerHTML = "<p>sync unreachable: "+e+"</p>"; return; }
+  if(j.error){ box.innerHTML = "<p>"+j.error+"</p>"; return; }
+  box.innerHTML = `<h2 style="font-size:1.1rem">Sync — ${j.model_used} → database (${j.db_rows} rows total)</h2>` +
+    j.results.map(res=>`<div class="sync-item"><h3>${res.engine}: ${res.ok?`accepted ${res.accepted}, rejected ${res.rejected}`:"FAILED "+res.error}</h3></div>`).join("") +
+    `<button class="ghost" id="btn-rows">Show database rows</button><div id="rowlist"></div>`;
+  $("btn-rows").onclick = async () => {
+    const d = await (await fetch("/api/rows")).json();
+    $("rowlist").innerHTML = d.rows.map(r=>
+      `<div class="cand">${r.origin.padEnd(4)} ${r.model} · ${r.engine} · ${r.quant} · ${r.gpus}x${r.gbm} ${r.interconnect} · ${r.users}u · ${r.tps} t/s · ${r.ctx_k}K · ${r.measured?"measured":"est"}</div>`).join("");
+  };
+}
+
+init();

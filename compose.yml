@@ -1,0 +1,13 @@
+# v100-calc — rootless podman, single published port (homelab house style)
+name: v100-calc
+services:
+  v100-calc:
+    build: .
+    image: docker.io/local/v100-calc:latest
+    container_name: v100-calc
+    ports:
+      - "8090:8090"
+    env_file: .env
+    volumes:
+      - ./data:/app/data:z
+    restart: unless-stopped

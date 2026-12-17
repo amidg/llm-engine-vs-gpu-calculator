@@ -1,0 +1,1459 @@
+{
+ "updated": "2026-12-16",
+ "configs": [
+  "2x PCIe 16",
+  "2x SXM2 16",
+  "2x PCIe 32",
+  "2x SXM2 32",
+  "4x SXM2 16",
+  "4x SXM2 32"
+ ],
+ "engines": [
+  "1Cat-vLLM",
+  "Lapilli",
+  "Strata-V100",
+  "Maya"
+ ],
+ "models": {
+  "Qwen3.8-Flash-Next": {
+   "hf_repos": [
+    "Qwen/Qwen3.8-Flash-Next",
+    "unsloth/Qwen3.8-Flash-Next-GGUF"
+   ],
+   "packs": {
+    "1Cat-vLLM": "NVFP4 weights ~70 GB (shard 35/card)",
+    "Lapilli": "UD-Q4_K_XL 115 GB / UD-IQ3_XXS 87.6 GB / Tinfield-1 115 GB",
+    "Strata-V100": "Swift-1.5 IQ3_S (524K YaRN lane)",
+    "Maya": "cyber-frost UD-IQ2_XS 112.5 GB (serial)"
+   },
+   "cells": [
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 16",
+     "quant": "NVFP4",
+     "status": "x",
+     "reason": "TP shard 35 GB > 16 GB/card",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 12,
+     "ram_per_user": 0.4
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 16",
+     "quant": "NVFP4",
+     "status": "x",
+     "reason": "TP shard 35 GB > 16 GB/card",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 12,
+     "ram_per_user": 0.4
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 32",
+     "quant": "NVFP4",
+     "status": "x",
+     "reason": "TP shard 35 GB > 32 GB/card",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 12,
+     "ram_per_user": 0.4
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 32",
+     "quant": "NVFP4",
+     "status": "x",
+     "reason": "TP shard 35 GB > 32 GB/card",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 12,
+     "ram_per_user": 0.4
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 16",
+     "quant": "NVFP4",
+     "status": "x",
+     "reason": "TP shard 17.5 GB > 16 GB/card",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 12,
+     "ram_per_user": 0.4
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 32",
+     "quant": "NVFP4",
+     "status": "e",
+     "ctx": 262,
+     "vram": 128,
+     "ram_base": 12,
+     "ram_per_user": 0.4,
+     "max_users": 8,
+     "src": "C1 141/C2 180agg/C4 228agg/C8 408agg published on 8x V100-16 rig, profile 262144 max-num-seqs 8; scaled to 4x32 est",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 141
+      },
+      {
+       "u": 2,
+       "tps": 90
+      },
+      {
+       "u": 4,
+       "tps": 57
+      },
+      {
+       "u": 8,
+       "tps": 51
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 16",
+     "quant": "UD-IQ3_XXS",
+     "status": "m",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 1.8,
+     "max_users": 1,
+     "src": "community v100-16gb-linux, 2x16 peer-off 39.0 t/s",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 39.0
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 16",
+     "quant": "UD-IQ3_XXS",
+     "status": "m",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 1.8,
+     "max_users": 1,
+     "src": "1x V100-16 = 57.2 (best on this class); 2-card host-staged = 39.0",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 57.2
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 32",
+     "quant": "UD-Q4_K_XL",
+     "status": "m",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 0,
+     "max_users": 2,
+     "src": "koldfrontier: 2 slots @262K = 69.8 t/s each, 111.7 aggregate",
+     "anchors": [
+      {
+       "u": 2,
+       "tps": 69.8
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 32",
+     "quant": "UD-Q4_K_XL",
+     "status": "m",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 0,
+     "max_users": 2,
+     "src": "official rig 2x32+96GB RAM P2P-off: 136 long/101 short solo; 2-slot 69.8 ea (PCIe pair)",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 136
+      },
+      {
+       "u": 2,
+       "tps": 69.8
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 16",
+     "quant": "UD-IQ3_XXS",
+     "status": "m",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 1.8,
+     "max_users": 1,
+     "src": "4x16 TP4 = 52.1, SLOWER than 1x16 57.2 (anti-pattern: non-resident shards)",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 52.1
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 32",
+     "quant": "UD-Q4_K_XL",
+     "status": "e",
+     "ctx": 262,
+     "vram": 128,
+     "ram_base": 64,
+     "ram_per_user": 1.8,
+     "max_users": 4,
+     "src": "115 GB resident in 128 GB; solo est 160-200; 4-slot int8 KV est 50-60 ea; P2P on NVLink",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 180
+      },
+      {
+       "u": 4,
+       "tps": 55
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 32",
+     "quant": "Swift IQ3_S",
+     "status": "m",
+     "ctx": 524,
+     "vram": 64,
+     "ram_base": 128,
+     "ram_per_user": 6,
+     "max_users": 2,
+     "src": "2 slots @262K = 52.0 t/s each (88.9 aggregate), 2x32 PCIe",
+     "anchors": [
+      {
+       "u": 2,
+       "tps": 52.0
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 32",
+     "quant": "Swift IQ3_S",
+     "status": "m",
+     "ctx": 524,
+     "vram": 64,
+     "ram_base": 128,
+     "ram_per_user": 6,
+     "max_users": 1,
+     "src": "solo 524K ~80 t/s, 120 GiB RAM, 1-request lane",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 80
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 32",
+     "quant": "Swift IQ3_S",
+     "status": "e",
+     "ctx": 524,
+     "vram": 128,
+     "ram_base": 128,
+     "ram_per_user": 6,
+     "max_users": 4,
+     "src": "slots 3-4 est 45-60 ea; solo ~80 (HBM-bound, link-independent)",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 80
+      },
+      {
+       "u": 4,
+       "tps": 55
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 16",
+     "quant": "cyber-frost",
+     "status": "-",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "serial engine; only published row = R9700 Q5_K_M 31.7"
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 16",
+     "quant": "cyber-frost",
+     "status": "-",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "serial; no V100 published"
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 32",
+     "quant": "cyber-frost",
+     "status": "-",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "serial; 112.5 GB pack fills ~84 GB RAM; no published V100"
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 32",
+     "quant": "cyber-frost",
+     "status": "-",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "serial; no published"
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 16",
+     "quant": "cyber-frost",
+     "status": "-",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "serial; no published"
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 32",
+     "quant": "cyber-frost",
+     "status": "-",
+     "ctx": 262,
+     "vram": 128,
+     "ram_base": 64,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "serial; pack resident 112.5<128; no published"
+    }
+   ]
+  },
+  "Hy4-Flash": {
+   "hf_repos": [
+    "tencent/Hy4-Flash"
+   ],
+   "packs": {
+    "Lapilli": "NVFP4 159 GB (KLD 0.209)",
+    "Maya": "Maya-XS 44.8 / S 79.9 / M 68.4 / L 89.5 GB (serial engine)",
+    "Strata-V100": "no published V100 data",
+    "1Cat-vLLM": "model not supported"
+   },
+   "cells": [
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 16",
+     "quant": "",
+     "status": "x",
+     "reason": "Hy4 not in 1Cat coverage",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 16",
+     "quant": "",
+     "status": "x",
+     "reason": "Hy4 not in 1Cat coverage",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 32",
+     "quant": "",
+     "status": "x",
+     "reason": "Hy4 not in 1Cat coverage",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 32",
+     "quant": "",
+     "status": "x",
+     "reason": "Hy4 not in 1Cat coverage",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 16",
+     "quant": "",
+     "status": "x",
+     "reason": "Hy4 not in 1Cat coverage",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 32",
+     "quant": "",
+     "status": "x",
+     "reason": "Hy4 not in 1Cat coverage",
+     "ctx": 0,
+     "vram": 128,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 16",
+     "quant": "NVFP4",
+     "status": "x",
+     "reason": "159 GB pack: 64 VRAM + 96 RAM = 128 < 159 expert-residency rule",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 3.6
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 16",
+     "quant": "NVFP4",
+     "status": "x",
+     "reason": "same residency math as 2x PCIe 16",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 3.6
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 32",
+     "quant": "NVFP4",
+     "status": "-",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 128,
+     "ram_per_user": 3.6,
+     "max_users": 1,
+     "src": "runs on 2x32 class w/ 128 GB RAM (bigger tier, eviction penalty); no PCIe-specific row"
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 32",
+     "quant": "NVFP4",
+     "status": "m",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 3.6,
+     "max_users": 1,
+     "src": "83 reasoning / 92 code solo, 96 GB RAM, NVMe, ram-reserve 10 GiB; KV fp16 262K=3.6 GiB, 1M=14.3 GiB; 2-slot unmeasured",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 83
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 16",
+     "quant": "NVFP4",
+     "status": "-",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 128,
+     "ram_per_user": 3.6,
+     "max_users": 1,
+     "src": "64 VRAM + 128-192 RAM fits residency on paper; no published"
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 32",
+     "quant": "NVFP4",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 128,
+     "ram_base": 64,
+     "ram_per_user": 3.6,
+     "max_users": 2,
+     "src": "tier 95->31 GB, eviction penalty (-33%) recovered; est 95-110 solo; multi-slot unmeasured",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 100
+      },
+      {
+       "u": 2,
+       "tps": 70
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 32",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0,
+     "src": "no published Hy4 V100"
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 32",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 32",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 128,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 16",
+     "quant": "Maya-XS",
+     "status": "-",
+     "ctx": 1024,
+     "vram": 32,
+     "ram_base": 64,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "44.8 pack > 32 pool -> tier; no published 16 GB row; n-gram 63.4 GB on NVMe"
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 16",
+     "quant": "Maya-XS",
+     "status": "-",
+     "ctx": 1024,
+     "vram": 32,
+     "ram_base": 64,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "no published 16 GB row"
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 32",
+     "quant": "Maya-XS",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 30,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "interpolated 1x(57.7)-3x(88.7); serial; KV Q8 12 GiB@262K in VRAM",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 77
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 32",
+     "quant": "Maya-XS",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 30,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "1x V100S-32 Maya-S 57.7@32K; 3x XS/S 88.7/84.2; 2x est 70-85; serial",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 77
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 16",
+     "quant": "Maya-XS",
+     "status": "-",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 30,
+     "ram_per_user": 0,
+     "max_users": 1,
+     "src": "resident 44.8<64; no published"
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 32",
+     "quant": "Maya-XS",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 128,
+     "ram_base": 30,
+     "ram_per_user": 0,
+     "max_users": 2,
+     "src": "2 instances x 2 cards est 70-90 each; serial engine = 1 session/instance",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 95
+      },
+      {
+       "u": 2,
+       "tps": 95
+      }
+     ]
+    }
+   ]
+  },
+  "DeepSeek-V4.1-Flash": {
+   "hf_repos": [
+    "deepseek-ai/DeepSeek-V4.1-Flash",
+    "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF"
+   ],
+   "packs": {
+    "Lapilli": "Coder GSQ-RCO IQ2_XXS: pack 192 GB (Engram 110.6 GB streams from NVMe)",
+    "Maya": "1214-XS 283 GB / 1017-S 340 GB (--parallel supported)",
+    "1Cat-vLLM": "IQ2_XXS on 8x V100 PP2xTP4 (outside 4-card grid)",
+    "Strata-V100": "community GSQ-RCO run, 2x32"
+   },
+   "cells": [
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 16",
+     "quant": "",
+     "status": "x",
+     "reason": "IQ2 340 GB /4 = 85 GB/card; floor = 8 GPUs",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 16",
+     "quant": "",
+     "status": "x",
+     "reason": "published rig = 8x V100 PP2xTP4",
+     "ctx": 262,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 32",
+     "quant": "",
+     "status": "x",
+     "reason": "IQ2 shard 85 GB > 32",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 32",
+     "quant": "",
+     "status": "x",
+     "reason": "IQ2 shard 85 GB > 32",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 16",
+     "quant": "",
+     "status": "x",
+     "reason": "IQ2 shard 85 > 16; MXFP4 190/4 = 47.5 > 16",
+     "ctx": 262,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 32",
+     "quant": "IQ2_XXS",
+     "status": "x",
+     "reason": "IQ2 shard 85 GB > 32 GB/card at TP4",
+     "ctx": 262,
+     "vram": 128,
+     "ram_base": 190,
+     "ram_per_user": 0,
+     "src": "published: 8x V100-16 PP2xTP4 = 200.5 code/206.6 JSON/116.5 legal/90.1 prose @32K; 16x rack: 1u 226, 8u ~100 ea, 64u 27 ea, 1M ctx"
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 16",
+     "quant": "IQ2_XXS",
+     "status": "x",
+     "reason": "192 pack: 32 VRAM + 96 RAM = 128 < 192 residency",
+     "ctx": 1024,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 5,
+     "src": "native 1M context; published runs 32K-128K"
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 16",
+     "quant": "IQ2_XXS",
+     "status": "x",
+     "reason": "same residency math",
+     "ctx": 1024,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 5,
+     "src": "native 1M context; published runs 32K-128K"
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 32",
+     "quant": "IQ2_XXS",
+     "status": "m",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 5,
+     "max_users": 1,
+     "src": "community 'one request 76 (Strata: 86)' on 2x32 PCIe P2P-off; solo config | native 1M context; published runs 32K-128K",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 76
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 32",
+     "quant": "IQ2_XXS",
+     "status": "m",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 5,
+     "max_users": 1,
+     "src": "96 code / 62 prose SOLO (DSpark), 96 GB RAM, ram-reserve 20 GiB, fast NVMe; 2-slot unmeasured | native 1M context; published runs 32K-128K",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 96
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 16",
+     "quant": "IQ2_XXS",
+     "status": "-",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 192,
+     "ram_per_user": 5,
+     "max_users": 1,
+     "src": "64 VRAM + 192 RAM fits residency on paper; no published | native 1M context; published runs 32K-128K"
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 32",
+     "quant": "IQ2_XXS",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 128,
+     "ram_base": 64,
+     "ram_per_user": 5,
+     "max_users": 3,
+     "src": "weights 72.1+8 resident in 128; est solo 95-115; 2-slot est 60-75 ea; 3-slot est 45-60; Engram stays NVMe (multi-stream lookup is the ceiling) | native 1M context; published runs 32K-128K",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 105
+      },
+      {
+       "u": 2,
+       "tps": 70
+      },
+      {
+       "u": 3,
+       "tps": 52
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 32",
+     "quant": "IQ2_XXS",
+     "status": "m",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 5,
+     "max_users": 1,
+     "src": "community 'Strata: 86' one request, 2x32 PCIe | native 1M context; published runs 32K-128K",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 86
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 32",
+     "quant": "IQ2_XXS",
+     "status": "-",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 5,
+     "src": "native 1M context; published runs 32K-128K"
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 32",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 128,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 32,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 32",
+     "quant": "1214-XS",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 155,
+     "ram_per_user": 0,
+     "max_users": 2,
+     "src": "1214 3x V100 = 58.3 published -> 2x solo est 55; ds4 --parallel 2: x1.41/2 = 39 ea; 283 GB needs ~155 GB RAM tier",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 55
+      },
+      {
+       "u": 2,
+       "tps": 39
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 32",
+     "quant": "1214-XS",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 64,
+     "ram_base": 155,
+     "ram_per_user": 0,
+     "max_users": 2,
+     "src": "same class as 2x PCIe 32",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 55
+      },
+      {
+       "u": 2,
+       "tps": 39
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 32",
+     "quant": "1017-S",
+     "status": "e",
+     "ctx": 1024,
+     "vram": 128,
+     "ram_base": 192,
+     "ram_per_user": 0,
+     "max_users": 4,
+     "src": "published 4x V100-32 PCIe = 44.0 @64K (v1.1.49); NVLink+resident est 55-70; --parallel 2 = 42 ea; 340 GB: 128 VRAM + ~192 RAM \u2248 resident",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 60
+      },
+      {
+       "u": 2,
+       "tps": 42
+      }
+     ]
+    }
+   ]
+  },
+  "Qwen4-35B-A3B": {
+   "hf_repos": [
+    "Qwen/Qwen4-35B-A3B",
+    "unsloth/Qwen4-35B-A3B-GGUF"
+   ],
+   "packs": {
+    "1Cat-vLLM": "NVFP4 18.1 GB weights + RAM-PLE 6 GiB",
+    "Lapilli": "NVFP4 45.4 GB (GPTQ rebuild KLD 0.0703)",
+    "Strata-V100": "GSQ-RCO IQ3_S GGUF",
+    "Maya": "UD-IQ1_S / UD-Q4_K_XL 116.6 / FITQ 4.0bpw 30.2 GB (serial)"
+   },
+   "cells": [
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 16",
+     "quant": "NVFP4",
+     "status": "-",
+     "ctx": 1000,
+     "vram": 32,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 2,
+     "src": "18.1 pack fits 1x16; no published 2x16"
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 16",
+     "quant": "NVFP4",
+     "status": "-",
+     "ctx": 1000,
+     "vram": 32,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 2,
+     "src": "no published"
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x PCIe 32",
+     "quant": "NVFP4",
+     "status": "e",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 2,
+     "src": "published 2x = 160 (SXM2 rig); PCIe est 135-155 (250W + link)",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 145
+      }
+     ]
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "2x SXM2 32",
+     "quant": "NVFP4",
+     "status": "m",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 2,
+     "src": "2x V100: 160 t/s MTP4 RAM-PLE (published)",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 160
+      }
+     ]
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 16",
+     "quant": "NVFP4",
+     "status": "-",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 4,
+     "src": "no published"
+    },
+    {
+     "engine": "1Cat-vLLM",
+     "config": "4x SXM2 32",
+     "quant": "NVFP4",
+     "status": "m",
+     "ctx": 1000,
+     "vram": 128,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 8,
+     "src": "315 solo (368 code/392 math); 4u = 178 ea (711 agg); 8u = 130 ea (1042 agg); KV pool 1.65M tok; prefill 20,662 t/s; 4x V100-SXM2-32 NVLink",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 315
+      },
+      {
+       "u": 4,
+       "tps": 178
+      },
+      {
+       "u": 8,
+       "tps": 130
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 1000,
+     "vram": 32,
+     "ram_base": 64,
+     "ram_per_user": 1.4
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 1000,
+     "vram": 32,
+     "ram_base": 64,
+     "ram_per_user": 1.4
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x PCIe 32",
+     "quant": "NVFP4",
+     "status": "e",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 1,
+     "src": "1x32 = 142/180 published; decode saturates at 1 card; multi-slot unpublished on V100",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 142
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "2x SXM2 32",
+     "quant": "NVFP4",
+     "status": "m",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 1,
+     "src": "45.4 pack on ONE V100: 142 conversation / 180 structured",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 142
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 16",
+     "quant": "NVFP4",
+     "status": "e",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 3,
+     "src": "resident 45.4<64; KV int8 1.4/card/user; est 2-3 slots; no published",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 142
+      },
+      {
+       "u": 2,
+       "tps": 55
+      }
+     ]
+    },
+    {
+     "engine": "Lapilli",
+     "config": "4x SXM2 32",
+     "quant": "NVFP4",
+     "status": "e",
+     "ctx": 1000,
+     "vram": 128,
+     "ram_base": 64,
+     "ram_per_user": 1.4,
+     "max_users": 4,
+     "src": "solo unchanged (HBM-bound); 2-4 slots est 50-65 ea",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 142
+      },
+      {
+       "u": 4,
+       "tps": 55
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 16",
+     "quant": "GSQ-RCO IQ3_S",
+     "status": "m",
+     "ctx": 250,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 6,
+     "max_users": 1,
+     "src": "ISTA #59: 2x16 peer 76.2 / 73.7@20K / 64.2@250K",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 76.2
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 16",
+     "quant": "GSQ-RCO IQ3_S",
+     "status": "e",
+     "ctx": 250,
+     "vram": 32,
+     "ram_base": 96,
+     "ram_per_user": 6,
+     "max_users": 1,
+     "src": "same class as 2x PCIe 16 peer pair",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 76.2
+      }
+     ]
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x PCIe 32",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0,
+     "src": "no published Qwen4 2x32 Strata-V100"
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "2x SXM2 32",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 16",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 64,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Strata-V100",
+     "config": "4x SXM2 32",
+     "quant": "",
+     "status": "-",
+     "ctx": 0,
+     "vram": 128,
+     "ram_base": 0,
+     "ram_per_user": 0
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 16",
+     "quant": "FITQ 4.0bpw",
+     "status": "e",
+     "ctx": 500,
+     "vram": 32,
+     "ram_base": 45,
+     "ram_per_user": 23,
+     "max_users": 1,
+     "src": "published 8 GB-card rows 29.6-31.2; 16 GB est 50-75 (RAM/PCIe lane); no V100-16 row",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 60
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 16",
+     "quant": "FITQ 4.0bpw",
+     "status": "e",
+     "ctx": 500,
+     "vram": 32,
+     "ram_base": 45,
+     "ram_per_user": 23,
+     "max_users": 1,
+     "src": "est 50-75 on 16 GB card",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 60
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "2x PCIe 32",
+     "quant": "UD-IQ1_S",
+     "status": "m",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 23,
+     "max_users": 1,
+     "src": "1x = 2x = 124.1 MTP (decode saturates); serial",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 124.1
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "2x SXM2 32",
+     "quant": "UD-Q4_K_XL",
+     "status": "m",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 96,
+     "ram_per_user": 12,
+     "max_users": 1,
+     "src": "v1.2.15: 182 MTP @262K Q8-KV, 500K prompt read 3,848; serial engine",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 182
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 16",
+     "quant": "FITQ/1_S",
+     "status": "e",
+     "ctx": 1000,
+     "vram": 64,
+     "ram_base": 64,
+     "ram_per_user": 23,
+     "max_users": 2,
+     "src": "2 instances x 2 cards, each est 90-124; no published",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 100
+      }
+     ]
+    },
+    {
+     "engine": "Maya",
+     "config": "4x SXM2 32",
+     "quant": "UD-IQ1_S",
+     "status": "e",
+     "ctx": 1000,
+     "vram": 128,
+     "ram_base": 64,
+     "ram_per_user": 23,
+     "max_users": 4,
+     "src": "multi-user = 4 independent 1-card instances @124.1 each (published 1x figure); single endpoint saturates at 124-182",
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 124.1
+      },
+      {
+       "u": 4,
+       "tps": 124.1
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
