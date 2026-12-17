@@ -23,6 +23,8 @@ x16 ~26 GB/s/dir/card; SXM2 carrier: shared x16 uplink ~26 GB/s total;
 NVMe 5 GB/s; MTP x4; expert-cache hit 0.8.
 """
 
+import re
+
 import kvcalc
 
 HBM = 900.0
@@ -108,7 +110,8 @@ def _act_gb(cfg_arch):
     return round(0.8 + 512 * hidden * 2 * 3 / 1e9, 2)
 
 def allocation_plan(model, engine, config, quant, users, kvu, w,
-                    ram_in_gb=96, nvme_in_gb=1024, layout=None, table=None):
+                    ram_in_gb=96, nvme_in_gb=1024, layout=None, table=None,
+                    gpu=None):
     """One source of truth for gates, pools and bandwidth.
     table = {"gb":, "shards":, "src":} HF variant override, else pack size."""
     cards = int(config.split("x")[0])
@@ -201,13 +204,21 @@ def build_pools(model, engine, config, quant, users, kvu, plan,
 
 def check(model, engine, config, quant, users, kv_bits=None,
           ctx_k=262, ram_base_gb=0, ram_in_gb=96, nvme_in_gb=1024,
-          arch=None, table=None):
+          arch=None, table=None, gpu=None):
+    """gpu = {mem_bw_gbps, bus} from data/gpus.json (TechPowerUp LLM lookup);
+    None keeps the V100 defaults (HBM2 900 GB/s, PCIe Gen3)."""
     sxm2 = "SXM2" in config
+    nvlink = "NVLink" in config
+    bw = (gpu or {}).get("mem_bw_gbps") or HBM
+    bus = (gpu or {}).get("bus") or "PCIe 3.0"
+    gen = {"3": PCIE_GBPS, "4": 55.0, "5": 105.0}.get(
+        (re.search(r"PCIe\s*(\d)", bus).group(1) if re.search(r"PCIe\s*(\d)", bus) else "3"),
+        PCIE_GBPS)
     lay = LAYOUT.get(model, {}).get(quant, {})
     pack_gb, weights_gb = lay.get("pack"), lay.get("w")
     kv_bits = kv_bits or KV_BITS.get((model, engine), 16)
     ram_base_gb = max(ram_base_gb, ram_in_gb)
-    out = {"assumptions": (f"HBM {HBM:g}x{HBM_EFF}/card, link {'SXM2 shared x16' if sxm2 else f'PCIe {config.split(chr(120))[0]}x x16'}, "
+    out = {"assumptions": (f"HBM {bw:g}x{HBM_EFF}/card, link {'SXM2 shared x16' if sxm2 else ('NVLink x2' if nvlink else bus)}, "
                            f"MTP x{MTP:g}, cache hit {CACHE_HIT}; KV llama.cpp pad256; "
                            f"table bytes: HF header scan"),
            "fails": [], "warns": [], "ok": []}
@@ -289,8 +300,8 @@ def check(model, engine, config, quant, users, kv_bits=None,
     frac_res = plan["resident_w"] / w if w else 1.0
     frac_ram = plan["tier"] / w if w else 0.0
     frac_nvme = plan["spill"] / w if w else 0.0
-    hbm_link = HBM * cards * HBM_EFF
-    link = SXM2_UPLINK_GBPS if sxm2 else PCIE_GBPS * cards
+    hbm_link = bw * cards * HBM_EFF
+    link = SXM2_UPLINK_GBPS if sxm2 else (150.0 * cards if nvlink else gen * cards)
     f_hbm = (frac_res + (1 - frac_res) * 0.3) * CACHE_HIT
     s_per_token = f_hbm * b / (hbm_link * MTP)
     if frac_ram:
@@ -325,14 +336,14 @@ ENGINE_NOTES = {
 }
 
 def baseline(model, quant, users, ctx_k, kv_bits, arch=None, table=None,
-             config="2x SXM2 32", ram_in_gb=96, nvme_in_gb=1024):
+             config="2x SXM2 32", ram_in_gb=96, nvme_in_gb=1024, gpu=None):
     """Engine-agnostic floor: exact bytes + pools. No placement policy here."""
     lay = LAYOUT.get(model, {}).get(quant, {})
     w = lay.get("w") or lay.get("pack")
     kvu, kv_formula = kv_gb_user(model, min(ctx_k or 262, 1024), kv_bits, arch=arch)
     plan = allocation_plan(model, "Lapilli", config, quant, users, kvu, w or 0,
                            ram_in_gb=ram_in_gb, nvme_in_gb=nvme_in_gb,
-                           layout=lay, table=table)   # only for pool math reuse
+                           layout=lay, table=table, gpu=gpu)   # pool math only
     vram = plan["vram"]
     cards = plan["cards"]
     kv_total = plan["kv_total"]
@@ -348,13 +359,15 @@ def baseline(model, quant, users, ctx_k, kv_bits, arch=None, table=None,
             "floors": floors}
 
 def engine_matrix(model, quant, config, users, ctx_k, kv_bits=None,
-                  ram_in_gb=96, nvme_in_gb=1024, arch=None, table=None,
+                  ram_in_gb=96, nvme_in_gb=1024, arch=None, table=None, gpu=None,
                   engines=("1Cat-vLLM", "Lapilli", "Maya", "Strata-V100")):
     """Feasibility overlay per engine on the SAME hardware: placement + class + ceiling."""
     rows = []
+    gname = ((gpu or {}).get("name") or "V100").lower()
     for eng in engines:
         ph = check(model, eng, config, quant, users, kv_bits=kv_bits, ctx_k=ctx_k,
-                   ram_in_gb=ram_in_gb, nvme_in_gb=nvme_in_gb, arch=arch, table=table)
+                   ram_in_gb=ram_in_gb, nvme_in_gb=nvme_in_gb, arch=arch, table=table,
+                   gpu=gpu)
         plan = allocation_plan(model, eng, config, quant, users,
                                kv_gb_user(model, min(ctx_k or 262, 1024),
                                           kv_bits or KV_BITS.get((model, eng), 16),
@@ -370,11 +383,20 @@ def engine_matrix(model, quant, config, users, ctx_k, kv_bits=None,
             state, cls = "RAM tier (link penalty)", "tier"
         else:
             state, cls = "fully resident in VRAM", "resident"
+        notes = ENGINE_NOTES.get(eng, "")
+        is_v100 = "v100" in gname
+        is_amd = bool(re.search(r"radeon|\brx\s*\d|mi\d+|instinct|7900|7800|6800", gname))
+        if eng in ("Lapilli", "1Cat-vLLM") and not is_v100:
+            state, cls = f"no published builds for {gname} (V100-targeted project)", "x"
+        if eng == "Maya" and is_amd:
+            notes = "NVIDIA CUDA + AVX2 CPU engine; AMD = CPU mode only. " + notes
+        if eng == "Strata-V100" and is_amd:
+            notes = "HIP/ROCm builds exist (7900 XTX in production). " + notes
         rows.append({"engine": eng, "state": state, "cls": cls,
                      "placement": f"{plan['resident_w']:.0f} VRAM + {plan['tier']:.0f} RAM"
                                   f" + {plan['spill']:.0f} SSD",
                      "kv_gb": round(plan["kv_total"], 1),
                      "ceiling": ph["ceiling_tps_user"],
                      "fails": ph["fails"], "warns": ph["warns"][:2],
-                     "notes": ENGINE_NOTES.get(eng, "")})
+                     "notes": notes})
     return rows

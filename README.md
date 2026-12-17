@@ -1,14 +1,17 @@
 # v100-calc
 
-V100 inference speed/RAM/$ calculator. Flat-design UI, FastAPI backend, SQLite store.
+LLM inference speed/RAM/$ calculator for NVIDIA and AMD GPUs (V100 presets + any GPU via
+TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store.
 
     ./restart.sh          # build + replace container (removes the old one)
     # http://127.0.0.1:8090
 
 ## What it does
 - Pick model (Qwen3.8-Flash-Next / Hy4-Flash / DeepSeek-V4.1-Flash / Qwen4-35B-A3B),
-  V100 config (2x/4x, PCIe/SXM2, 16/32 GB), engine (1Cat-vLLM / Lapilli / Strata-V100 / Maya),
-  quant, users, GPU price.
+  GPU model (17 presets: V100, RTX 3060-5090, A100/H100, RX 7800XT-9070XT, MI300X —
+  or type any NVIDIA/AMD card and press Lookup / paste TechPowerUp page text;
+  specs extracted by the same OpenCode LLM backend as README sync, quote-verified,
+  cached in data/gpus.json), cards + interconnect, engine, quant, users, price.
 - Shows decode t/s per user + aggregate, interpolation status (measured / interpolated /
   extrapolated / estimate / structural-X), host RAM GB at N users, context, max users,
   t/s per $1,000, $ per user at ≥50 t/s.
@@ -31,16 +34,24 @@ V100 inference speed/RAM/$ calculator. Flat-design UI, FastAPI backend, SQLite s
   The UI reads the DB at runtime; synced rows persist across restarts.
 
 ## Endpoints
-    GET  /api/state        model/engine/config/quant + anchors (built from DB + static gates)
-    POST /api/calc         {model,engine,config,quant,users,gpu_price} -> metrics
+    GET  /api/state        model/engine/config/quant + anchors + gpus (built from DB + static gates)
+    POST /api/calc         {model,engine,config,quant,users,gpu_price,ram_gb,nvme_gb,gpu_name} -> metrics
     POST /api/sync         README -> LLM -> SQLite
     GET  /api/rows         raw DB rows
     GET  /api/model-card?repo=Qwen/Qwen4-35B-A3B
+    POST /api/gpu-lookup   {name} -> TechPowerUp slug search -> page -> LLM extract -> data/gpus.json
+    POST /api/gpu-text     {name,text,source} -> LLM extract from pasted spec page text (TPU path
+                           when the site's JS bot-wall blocks headless fetches)
+    GET  /api/gpus         cached GPU specs
 
 ## Files
     app.py        API + interpolation (log-log between published anchors, alpha shown)
+    physics.py    allocation plans, hard gates, bandwidth ceiling, engine feasibility overlay
+    kvcalc.py     KV bytes/token derived from HF config.json (not a dict)
+    hf_tables.py  HF safetensors metadata scanner for n-gram/PLE table sizes (Range reads only)
+    gpu_specs.py  TechPowerUp-first GPU spec retrieval + quote-required LLM extraction
     db.py         SQLite (data/benchmarks.db); seeded from data/benchmarks.json on first boot
-    data/         curated gates JSON (structural-X rules, RAM/VRAM metadata) + DB (volume-mounted)
+    data/         curated gates JSON + DB + gpus.json + tables.json (volume-mounted)
     static/       frontend (flat design; spec: designmd.app/library/flat-design)
     .env          OPENCODE_GO_API_KEY, SYNC_BASE_URL, SYNC_MODEL, SYNC_FALLBACK_MODEL (chmod 600)
 
@@ -49,6 +60,11 @@ V100 inference speed/RAM/$ calculator. Flat-design UI, FastAPI backend, SQLite s
   use 127.0.0.1, not `localhost` (pasta forwards IPv4 only; `localhost` tries ::1 first).
   Full image refs required (rootless short-name mode).
 - Structural-X rules (e.g. 1Cat TP shards > 16/32 GB per card) live in data/benchmarks.json.
+- GPU specs: TechPowerUp serves a JS bot-wall (403) to plain HTTP and to datacenter IPs,
+  so /api/gpu-lookup falls through videocardz/Wikipedia, and /api/gpu-text takes pasted
+  TechPowerUp page text (UI: "paste the page text"). All extractions require a verbatim
+  quote and are cached in data/gpus.json. Non-V100 GPUs: engines without published builds
+  (1Cat-vLLM, Lapilli) are marked X; bandwidth/link ceilings use the retrieved specs.
 - LLM-extracted rows land with origin=llm, curated seeds origin=seed; verify a synced number
   against its stored quote before trusting it. Never promote on a single scraped row.
 - Dev without container: pip install -r requirements.txt && uvicorn app:app --port 8090

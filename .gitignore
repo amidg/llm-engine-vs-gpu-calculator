@@ -1,3 +1,4 @@
 .env
 __pycache__/
 *.log
+data/tpu_cookies.json

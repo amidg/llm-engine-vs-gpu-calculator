@@ -1,0 +1,241 @@
+{
+ "tesla v100 32gb": {
+  "name": "Tesla V100 32GB",
+  "vram_gb": 32,
+  "mem_bw_gbps": 900,
+  "memory_type": "HBM2",
+  "bus": "PCIe 3.0 x16",
+  "arch": "Volta",
+  "tdp_w": 250,
+  "msrp_usd": 1484,
+  "valid": true,
+  "sources": [
+   "curated preset (NVIDIA spec sheet)"
+  ]
+ },
+ "tesla v100 16gb": {
+  "name": "Tesla V100 16GB",
+  "vram_gb": 16,
+  "mem_bw_gbps": 900,
+  "memory_type": "HBM2",
+  "bus": "PCIe 3.0 x16",
+  "arch": "Volta",
+  "tdp_w": 250,
+  "msrp_usd": 0,
+  "valid": true,
+  "sources": [
+   "curated preset"
+  ]
+ },
+ "rtx 5070 ti": {
+  "name": "RTX 5070 Ti",
+  "vram_gb": 16,
+  "mem_bw_gbps": 896,
+  "memory_type": "GDDR7",
+  "bus": "PCIe 5.0 x16",
+  "arch": "Blackwell",
+  "tdp_w": 300,
+  "msrp_usd": 749,
+  "valid": true,
+  "sources": [
+   "curated preset (NVIDIA spec sheet)"
+  ]
+ },
+ "rtx 5070": {
+  "name": "RTX 5070",
+  "vram_gb": 12,
+  "mem_bw_gbps": 672,
+  "memory_type": "GDDR7",
+  "bus": "PCIe 5.0 x16",
+  "arch": "Blackwell",
+  "tdp_w": 250,
+  "msrp_usd": 549,
+  "valid": true,
+  "sources": [
+   "curated preset"
+  ]
+ },
+ "rtx 3090": {
+  "name": "RTX 3090",
+  "vram_gb": 24,
+  "mem_bw_gbps": 936,
+  "memory_type": "GDDR6X",
+  "bus": "PCIe 4.0 x16",
+  "arch": "Ampere",
+  "tdp_w": 350,
+  "msrp_usd": 1499,
+  "valid": true,
+  "sources": [
+   "curated preset"
+  ]
+ },
+ "a100 80gb": {
+  "name": "A100 80GB",
+  "vram_gb": 80,
+  "mem_bw_gbps": 1935,
+  "memory_type": "HBM2e",
+  "bus": "PCIe 4.0 x16",
+  "arch": "Ampere",
+  "tdp_w": 300,
+  "msrp_usd": 0,
+  "valid": true,
+  "sources": [
+   "curated preset"
+  ]
+ },
+ "h100 sxm 80gb": {
+  "name": "H100 SXM 80GB",
+  "vram_gb": 80,
+  "mem_bw_gbps": 3350,
+  "memory_type": "HBM3",
+  "bus": "SXM5",
+  "arch": "Hopper",
+  "tdp_w": 700,
+  "msrp_usd": 0,
+  "valid": true,
+  "sources": [
+   "curated preset"
+  ]
+ },
+ "radeon rx 7900 xtx": {
+  "name": "Radeon RX 7900 XTX",
+  "vram_gb": 24,
+  "mem_bw_gbps": 960,
+  "memory_type": "GDDR6",
+  "bus": "PCIe 4.0 x16",
+  "arch": "RDNA3",
+  "tdp_w": 355,
+  "msrp_usd": 999,
+  "valid": true,
+  "sources": [
+   "curated preset (AMD spec sheet)"
+  ]
+ },
+ "rtx 4090": {
+  "vram_gb": 24,
+  "mem_bw_gbps": 1008,
+  "memory_type": null,
+  "bus": null,
+  "arch": "Ada Lovelace",
+  "tdp_w": 450,
+  "msrp_usd": 1599,
+  "quote": "24 1008 384",
+  "valid": true,
+  "name": "RTX 4090",
+  "sources": [
+   "https://en.wikipedia.org/wiki/GeForce_RTX_40_series"
+  ]
+ },
+ "rtx 5090": {
+  "name": "RTX 5090",
+  "vram_gb": 32,
+  "mem_bw_gbps": 1792,
+  "memory_type": "GDDR7",
+  "bus": "PCIe 5.0 x16",
+  "arch": "Blackwell",
+  "tdp_w": 575,
+  "msrp_usd": 1999,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ },
+ "rtx 5080": {
+  "name": "RTX 5080",
+  "vram_gb": 16,
+  "mem_bw_gbps": 960,
+  "memory_type": "GDDR7",
+  "bus": "PCIe 5.0 x16",
+  "arch": "Blackwell",
+  "tdp_w": 360,
+  "msrp_usd": 999,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ },
+ "rtx 4070 super": {
+  "name": "RTX 4070 Super",
+  "vram_gb": 12,
+  "mem_bw_gbps": 504,
+  "memory_type": "GDDR6X",
+  "bus": "PCIe 4.0 x16",
+  "arch": "Ada Lovelace",
+  "tdp_w": 220,
+  "msrp_usd": 599,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ },
+ "rtx 4060 ti 16gb": {
+  "name": "RTX 4060 Ti 16GB",
+  "vram_gb": 16,
+  "mem_bw_gbps": 288,
+  "memory_type": "GDDR6",
+  "bus": "PCIe 4.0 x8",
+  "arch": "Ada Lovelace",
+  "tdp_w": 165,
+  "msrp_usd": 499,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ },
+ "rtx 3060 12gb": {
+  "name": "RTX 3060 12GB",
+  "vram_gb": 12,
+  "mem_bw_gbps": 360,
+  "memory_type": "GDDR6",
+  "bus": "PCIe 4.0 x16",
+  "arch": "Ampere",
+  "tdp_w": 170,
+  "msrp_usd": 329,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ },
+ "radeon rx 7800 xt": {
+  "name": "Radeon RX 7800 XT",
+  "vram_gb": 16,
+  "mem_bw_gbps": 512,
+  "memory_type": "GDDR6",
+  "bus": "PCIe 4.0 x16",
+  "arch": "RDNA3",
+  "tdp_w": 263,
+  "msrp_usd": 499,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ },
+ "radeon rx 9070 xt": {
+  "name": "Radeon RX 9070 XT",
+  "vram_gb": 16,
+  "mem_bw_gbps": 640,
+  "memory_type": "GDDR6",
+  "bus": "PCIe 5.0 x16",
+  "arch": "RDNA4",
+  "tdp_w": 304,
+  "msrp_usd": 549,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ },
+ "mi300x": {
+  "name": "Instinct MI300X",
+  "vram_gb": 192,
+  "mem_bw_gbps": 5300,
+  "memory_type": "HBM3",
+  "bus": "OAM",
+  "arch": "CDNA3",
+  "tdp_w": 750,
+  "msrp_usd": 0,
+  "valid": true,
+  "sources": [
+   "curated preset (vendor spec sheet)"
+  ]
+ }
+}

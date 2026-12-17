@@ -8,6 +8,7 @@ import db
 import physics
 import kvcalc
 import hf_tables
+import gpu_specs
 import threading
 
 BASE = pathlib.Path(__file__).parent
@@ -27,6 +28,27 @@ TABLE_REPOS = {"Qwen4-35B-A3B": ["Qwen/Qwen4-35B-A3B", "Qwen/Qwen4-35B-A3B-FP8"]
                "Hy4-Flash": ["tencent/Hy4-Flash"],
                "DeepSeek-V4.1-Flash": ["deepseek-ai/DeepSeek-V4.1-Flash-1017"]}
 FP16ISH = ("BF16", "F16", "F32")
+
+def load_gpus():
+    p = BASE / "data" / "gpus.json"
+    if p.exists():
+        try:
+            return json.loads(p.read_text())
+        except Exception:
+            pass
+    return {}
+
+def llm_client_chain():
+    key = os.environ.get("OPENCODE_GO_API_KEY", "")
+    if not key:
+        return None
+    chain = [(os.environ.get("SYNC_BASE_URL", "https://opencode.ai/inference/go/v1"),
+              os.environ.get("SYNC_MODEL", "deepseek-v4.1-flash")),
+             ("https://opencode.ai/inference/go/v1",
+              os.environ.get("SYNC_FALLBACK_MODEL", "hy4-flash"))]
+    return key, [(OpenAI(api_key=key, base_url=b, timeout=240,
+               default_headers={"x-opencode-session": "v100-calc-gpu-0001"}), m)
+               for b, m in chain]
 
 def load_arch():
     arch = {}
@@ -97,7 +119,64 @@ def default_table_variant(model):
             return dt
     return "pack"
 
-app = FastAPI(title="V100 inference calculator")
+app = FastAPI(title="llm engine-vs-gpu calculator")
+
+@app.post("/api/gpu-lookup")
+def gpu_lookup(payload: dict):
+    name = (payload.get("name") or "").strip()
+    if not name:
+        return JSONResponse({"error": "name required"}, 400)
+    gpus = load_gpus()
+    k = name.lower()
+    if k in gpus and gpus[k].get("valid") and not payload.get("refresh"):
+        return {"gpu": gpus[k], "cached": True}
+    cc = llm_client_chain()
+    if not cc:
+        return JSONResponse({"error": "OPENCODE_GO_API_KEY not set"}, 500)
+    key, clients = cc
+    with httpx.Client(timeout=40, follow_redirects=True, headers=gpu_specs.UA) as cl:
+        pages = gpu_specs.gather(cl, name)
+    if not pages:
+        return JSONResponse({"error": f"no spec pages found for {name}"}, 404)
+    for client, model in clients:
+        g = gpu_specs.extract(client, model, name, pages)
+        if g and g.get("valid"):
+            g["name"] = name
+            g["sources"] = [s for s, _ in pages]
+            gpus[k] = g
+            (BASE / "data" / "gpus.json").write_text(json.dumps(gpus, indent=1))
+            return {"gpu": g, "model_used": model, "sources": g["sources"]}
+    return JSONResponse({"error": f"LLM extraction failed/invalid for {name}",
+                         "pages": [s for s, _ in pages]}, 502)
+
+@app.post("/api/gpu-text")
+def gpu_text(payload: dict):
+    """Extract specs from pasted TechPowerUp (or any spec page) text using the
+    same LLM backend. TPU serves a JS challenge to plain HTTP clients, so this
+    is the reliable TechPowerUp path."""
+    name = (payload.get("name") or "").strip()
+    text = payload.get("text") or ""
+    if not name or len(text) < 200:
+        return JSONResponse({"error": "name and >=200 chars of page text required"}, 400)
+    cc = llm_client_chain()
+    if not cc:
+        return JSONResponse({"error": "OPENCODE_GO_API_KEY not set"}, 500)
+    key, clients = cc
+    pages = [(payload.get("source") or "user-pasted TechPowerUp text", text[:80000])]
+    for client, model in clients:
+        g = gpu_specs.extract(client, model, name, pages)
+        if g and g.get("valid"):
+            g["name"] = name
+            g["sources"] = [pages[0][0]]
+            gpus = load_gpus()
+            gpus[name.lower()] = g
+            (BASE / "data" / "gpus.json").write_text(json.dumps(gpus, indent=1))
+            return {"gpu": g, "model_used": model}
+    return JSONResponse({"error": f"LLM extraction failed/invalid for {name}"}, 502)
+
+@app.get("/api/gpus")
+def gpus():
+    return load_gpus()
 
 ENG_URLS = [
     ("Lapilli", "https://raw.githubusercontent.com/chris83-dev/lapilli-v100/main/README.md"),
@@ -111,9 +190,11 @@ def cfg_label(gpus, gbm, ic):
         gpus, gbm = int(gpus), int(gbm)
     except Exception:
         return None
-    if gpus not in (2, 4) or gbm not in (16, 32):
+    if gpus not in (1, 2, 4, 8) or not (4 <= gbm <= 256):
         return None
-    return f"{gpus}x {'SXM2' if ic == 'NVLink' else 'PCIe'} {gbm}"
+    if ic not in ("PCIe", "NVLink", "NVLink-SXM2", "SXM2"):
+        return None
+    return f"{gpus}x {'SXM2' if 'SXM2' in ic else ic} {gbm}"
 
 def gates_meta(model, engine, config):
     for c in GATES["models"][model]["cells"]:
@@ -232,6 +313,7 @@ def state():
     st = app.state.cache
     st["tables"] = getattr(app.state, "tables", {})
     st["table_defaults"] = {m: default_table_variant(m) for m in st["models"]}
+    st["gpus"] = load_gpus()
     return st
 
 @app.post("/api/calc")
@@ -247,6 +329,11 @@ def calc(payload: dict):
     if model not in app.state.cache["models"]:
         return JSONResponse({"error": f"unknown model {model}"}, 400)
     cell = find_cell(model, engine, config, quant)
+    if not cell and payload.get("gpu_name"):
+        cell = {"quant": quant or next(iter(sorted(
+                    {c.get("quant") for c in app.state.cache["models"][model]["cells"]
+                     if c.get("quant")})), None),
+                "anchors": [], "status": "-", "src": ""}
     if not cell:
         return JSONResponse({"error": "no such combination"}, 400)
     cards = int(config.split("x")[0])
@@ -268,13 +355,17 @@ def calc(payload: dict):
     # engine-agnostic floor + per-engine feasibility overlay (same hardware)
     tbl = table_variant(model, payload.get("table_variant",
                                            default_table_variant(model)))
+    gpu_spec = load_gpus().get((payload.get("gpu_name") or "").lower())
     kb = physics.KV_BITS.get((model, engine), 16)
+    out["gpu_spec"] = gpu_spec
     out["baseline"] = physics.baseline(model, out["quant"], users, ctx_k, kb,
                                        arch=app.state.arch.get(model), table=tbl,
-                                       config=config, ram_in_gb=ram_in, nvme_in_gb=nvme_in)
+                                       config=config, ram_in_gb=ram_in, nvme_in_gb=nvme_in,
+                                       gpu=gpu_spec)
     out["matrix"] = physics.engine_matrix(model, out["quant"], config, users, ctx_k,
                                           kv_bits=kb, ram_in_gb=ram_in, nvme_in_gb=nvme_in,
-                                          arch=app.state.arch.get(model), table=tbl)
+                                          arch=app.state.arch.get(model), table=tbl,
+                                          gpu=gpu_spec)
     cell_ctx = cell.get("ctx") or cell.get("ctx_k") or 0
     if cell_ctx and ctx_k > cell_ctx:
         out["verdict"] = (f"NOT SUPPORTED: {ctx_k}K context exceeds this pack/profile "
@@ -296,7 +387,7 @@ def calc(payload: dict):
         ph = physics.check(model, engine, config, out["quant"], users,
                            ctx_k=ctx_k, ram_base_gb=cell.get("ram_base", 0),
                            ram_in_gb=ram_in, nvme_in_gb=nvme_in,
-                           arch=app.state.arch.get(model), table=tbl)
+                           arch=app.state.arch.get(model), table=tbl, gpu=gpu_spec)
         out["table_used"] = (f"{tbl['src']} {tbl['gb']} GB x{tbl['shards']} shards"
                              if tbl else "pack-embedded table")
         out["physics"] = ph
@@ -308,7 +399,8 @@ def calc(payload: dict):
             ph_a = physics.check(model, engine, config, out["quant"], a["u"],
                                  ctx_k=ctx_k, ram_base_gb=cell.get("ram_base", 0),
                                  ram_in_gb=ram_in, nvme_in_gb=nvme_in,
-                                 arch=app.state.arch.get(model), table=tbl)
+                                 arch=app.state.arch.get(model), table=tbl,
+                                 gpu=gpu_spec)
             v = physics.validate_value(a["tps"], ph_a["ceiling_tps_user"])
             if v == "fail":
                 ph["warns"].append(

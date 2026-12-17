@@ -18,10 +18,62 @@ async function init(){
   $("ramgb").oninput = calc;
   $("nvmegb").oninput = calc;
   $("btn-card").onclick = fetchCard;
+  $("btn-gpu").onclick = gpuLookup;
+  $("btn-gputext").onclick = gpuFromText;
+  $("gpuname").oninput = () => { gpuCfg(); fillQuant(); calc(); };
+  ["ncards","ic"].forEach(id => $(id).onchange = calc);
   $("btn-sync").onclick = doSync;
   fillQuant();
   fillTquant();
+  fillGpus();
   syncSxm2();
+  calc();
+}
+
+function fillGpus(){
+  $("gpulist").innerHTML = Object.keys(S.gpus||{}).map(k=>`<option>${k}</option>`).join("");
+}
+function gpuCfg(){
+  const g = (S.gpus||{})[$("gpuname").value.trim().toLowerCase()];
+  const on = !!g;
+  $("cardsBox").style.display = on ? "" : "none";
+  $("icBox").style.display = on ? "" : "none";
+  $("gpuchip").textContent = on
+    ? `${g.name}: ${g.vram_gb} GB ${g.memory_type||""} @ ${g.mem_bw_gbps} GB/s · ${g.bus||""} · ${g.arch||""} · TDP ${g.tdp_w||"?"} W${g.msrp_usd?` · MSRP $${g.msrp_usd}`:""} · sources: ${(g.sources||[]).join(", ")}`
+    : "";
+  return g || null;
+}
+async function gpuLookup(){
+  const name = $("gpuname").value.trim();
+  if(!name) return;
+  $("gpuchip").textContent = "TechPowerUp lookup (LLM extraction, ~1-2 min)…";
+  let j;
+  try {
+    j = await (await fetch("/api/gpu-lookup",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({name})})).json();
+  } catch(e){ $("gpuchip").textContent = "lookup unreachable: "+e; return; }
+  if(j.error){ $("gpuchip").textContent = "lookup failed: "+j.error
+      +" — TPU blocks headless clients; paste the page text below."; return; }
+  S.gpus[name.toLowerCase()] = j.gpu;
+  fillGpus();
+  $("gpuname").value = name;
+  gpuCfg();
+  calc();
+}
+async function gpuFromText(){
+  const name = $("gpuname").value.trim(), text = $("gputext").value;
+  if(!name || text.length < 200){ $("gpuchip").textContent = "Enter GPU name + paste page text first."; return; }
+  $("gpuchip").textContent = "LLM extraction from pasted text…";
+  let j;
+  try {
+    j = await (await fetch("/api/gpu-text",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name, text})})).json();
+  } catch(e){ $("gpuchip").textContent = "extract unreachable: "+e; return; }
+  if(j.error){ $("gpuchip").textContent = "extract failed: "+j.error; return; }
+  S.gpus[name.toLowerCase()] = j.gpu;
+  fillGpus();
+  gpuCfg();
   calc();
 }
 
@@ -54,8 +106,11 @@ function cellsFor(model, engine, config){
 }
 
 function fillQuant(){
-  const qs = [...new Set(cellsFor($("model").value, $("engine").value, $("config").value)
-    .map(c=>c.quant).filter(q=>q && q!=="-"))];
+  const model = $("model").value, eng = $("engine").value;
+  const g = (S.gpus||{})[$("gpuname").value.trim().toLowerCase()];
+  const cells = g ? S.models[model].cells.filter(c=>c.engine===eng)
+                  : cellsFor(model, eng, $("config").value);
+  const qs = [...new Set(cells.map(c=>c.quant).filter(q=>q && q!=="-"))];
   const sel = $("quant"), prev = sel.value;
   sel.innerHTML = qs.length ? qs.map(q=>`<option>${q}</option>`).join("")
     : "<option value=''>—</option>";
@@ -72,7 +127,10 @@ function cell(){
 }
 
 async function calc(){
-  const payload = {model:$("model").value, config:$("config").value,
+  const g = gpuCfg();
+  const cfg = g ? `${$("ncards").value}x ${$("ic").value} ${g.vram_gb}` : $("config").value;
+  const payload = {model:$("model").value, config:cfg,
+    gpu_name: g ? $("gpuname").value.trim() : null,
     engine:$("engine").value, quant:$("quant").value||null,
     users:+$("users").value, gpu_price:+$("price").value, ctx_k:+$("ctx").value,
     ram_gb:+$("ramgb").value, nvme_gb:+$("nvmegb").value,

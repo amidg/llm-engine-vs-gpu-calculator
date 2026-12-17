@@ -53,6 +53,23 @@
       </select>
     </div>
     <div class="field">
+      <label>GPU model (TechPowerUp via LLM)</label>
+      <input id="gpuname" list="gpulist" placeholder="V100 preset, or type: RTX 5070 Ti">
+      <datalist id="gpulist"></datalist>
+    </div>
+    <div class="field">
+      <label>&nbsp;</label>
+      <button class="ghost" id="btn-gpu">Lookup specs</button>
+    </div>
+    <div class="field" id="cardsBox" style="display:none">
+      <label>Cards</label>
+      <select id="ncards"><option>1</option><option selected>2</option><option>4</option><option>8</option></select>
+    </div>
+    <div class="field" id="icBox" style="display:none">
+      <label>Interconnect</label>
+      <select id="ic"><option>PCIe</option><option>NVLink</option><option>SXM2</option></select>
+    </div>
+    <div class="field">
       <label>GPU price (each, USD)</label>
       <input type="number" id="price" value="900" min="0" step="10">
     </div>
@@ -72,6 +89,12 @@
       <label>NVMe capacity (GB)</label>
       <input type="number" id="nvmegb" value="1024" min="64" step="128">
     </div>
+    <div class="field wide" id="gpuchip"></div>
+    <details class="field wide" id="gpuPasteBox">
+      <summary>Stuck? TechPowerUp blocks headless fetches — paste the page text</summary>
+      <textarea id="gputext" rows="4" placeholder="Open the TechPowerUp gpu-specs page, Ctrl+A / Ctrl+C, paste here, press Extract"></textarea>
+      <button class="ghost" id="btn-gputext">Extract specs from pasted text (LLM)</button>
+    </details>
     <div class="field wide hf">
       <label>Hugging Face model card (live lookup)</label>
       <div class="row">
