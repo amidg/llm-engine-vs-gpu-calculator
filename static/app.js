@@ -54,11 +54,15 @@ function fmtsOf(e){
 function renderEntries(){
   $("entries").innerHTML = ENTRIES.map((e,i)=>{
     const fmts = fmtsOf(e);
+    const module = e.fmt !== "PCIe";
     return `<div class="entrow">
       <input list="gpulist" value="${e.gpu}" data-i="${i}" data-k="gpu" placeholder="GPU model">
       <select data-i="${i}" data-k="cards">${[1,2,4,8].map(n=>`<option ${n===e.cards?"selected":""}>${n}</option>`).join("")}</select>
       <select data-i="${i}" data-k="fmt">${fmts.map(f=>`<option ${f===e.fmt?"selected":""}>${f}</option>`).join("")}</select>
       <input type="number" value="${e.price}" min="0" step="10" data-i="${i}" data-k="price" title="$ per card">
+      ${module
+        ? `<input type="number" class="carrier" value="${e.carrier ?? 140*e.cards}" min="0" step="20" data-i="${i}" data-k="carrier" title="${e.fmt} carrier board + cooling, USD">`
+        : `<span class="carrier"></span>`}
       ${ENTRIES.length>1?`<button class="ghost rm" data-rm="${i}" title="remove">×</button>`:`<span class="rm"></span>`}
       <div class="entspec mono">${specLine(e)}</div>
     </div>`;
@@ -67,7 +71,8 @@ function renderEntries(){
     const i = +el.dataset.i, k = el.dataset.k;
     const ev = el.tagName==="SELECT" ? "change" : "input";
     el.addEventListener(ev, () => {
-      ENTRIES[i][k] = (k==="price"||k==="cards") ? +el.value : el.value.trim().toLowerCase();
+      ENTRIES[i][k] = (k==="price"||k==="cards"||k==="carrier") ? +el.value
+                    : (k==="gpu" ? el.value.trim().toLowerCase() : el.value);
       if(k==="gpu"||k==="fmt") renderEntries();
       calcAll();
     });
@@ -77,7 +82,16 @@ function renderEntries(){
 }
 function addEntry(){
   const l = ENTRIES[ENTRIES.length-1];
-  ENTRIES.push({gpu:l.gpu, cards:l.cards, fmt:l.fmt, price:l.price});
+  ENTRIES.push({gpu:l.gpu, cards:l.cards, fmt:l.fmt, price:l.price, carrier:l.carrier});
+  renderEntries();
+  calcAll();
+}
+function addCatalogEntry(key){
+  const g = S.gpus[key];
+  if(!g) return;
+  const fmts = g.formats && g.formats.length ? g.formats : ["PCIe"];
+  ENTRIES.push({gpu:key, cards:1, fmt:fmts.includes("PCIe")?"PCIe":fmts[0],
+                price:g.msrp_usd||0});
   renderEntries();
   calcAll();
 }
@@ -91,7 +105,7 @@ function calcEntry(e){
     gpu_name:e.gpu, engine:$("engine").value, quant:$("quant").value||null,
     users:+$("users").value, gpu_price:e.price||0, ctx_k:+$("ctx").value,
     ram_gb:+$("ramgb").value, nvme_gb:+$("nvmegb").value,
-    sxm2_extra: e.fmt!=="PCIe" ? 140*e.cards : 0,
+    sxm2_extra: e.fmt!=="PCIe" ? (e.carrier != null ? e.carrier : 140*e.cards) : 0,
     table_variant:$("tquant").value};
   return fetch("/api/calc",{method:"POST",
     headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
@@ -239,8 +253,8 @@ async function gpuLookup(){
       +" — TPU blocks headless clients; paste the page text below."; return; }
   S.gpus[name.toLowerCase()] = j.gpu;
   fillDatalist();
-  $("gpuchip").textContent = `added ${j.gpu.name}: ${j.gpu.vram_gb} GB @ ${j.gpu.mem_bw_gbps} GB/s (${(j.gpu.formats||["PCIe"]).join("/")})`;
-  renderEntries(); calcAll();
+  $("gpuchip").textContent = `added ${j.gpu.name}: ${j.gpu.vram_gb} GB @ ${j.gpu.mem_bw_gbps} GB/s (${(j.gpu.formats||["PCIe"]).join("/")}) — entry created below`;
+  addCatalogEntry(name.toLowerCase());
 }
 async function gpuFromText(){
   const name = ($("newgpu").value || "").trim(), text = $("gputext").value;
@@ -255,8 +269,8 @@ async function gpuFromText(){
   if(j.error){ $("gpuchip").textContent = "extract failed: "+j.error; return; }
   S.gpus[name.toLowerCase()] = j.gpu;
   fillDatalist();
-  $("gpuchip").textContent = `added ${j.gpu.name}: ${j.gpu.vram_gb} GB @ ${j.gpu.mem_bw_gbps} GB/s`;
-  renderEntries(); calcAll();
+  $("gpuchip").textContent = `added ${j.gpu.name}: ${j.gpu.vram_gb} GB @ ${j.gpu.mem_bw_gbps} GB/s — entry created below`;
+  addCatalogEntry(name.toLowerCase());
 }
 
 /* ---------- HF card + sync ---------- */

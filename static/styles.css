@@ -116,9 +116,11 @@ table.recs tr.best td:first-child{border-left:3px solid var(--green)}
 
 /* GPU entries + colored results */
 .ents{display:grid;gap:.5rem;margin:.4rem 0 .8rem}
-.entrow{display:grid;grid-template-columns:minmax(170px,1.6fr) 64px 84px 92px 30px minmax(180px,2fr);
+.entrow{display:grid;grid-template-columns:minmax(160px,1.5fr) 60px 80px 88px 96px 30px minmax(160px,2fr);
   gap:.5rem;align-items:center;border:1px solid var(--gray);padding:.5rem .6rem;border-radius:2px}
 .entrow input,.entrow select{padding:.35rem .4rem;font-size:.85rem}
+.entrow input.carrier{border-color:var(--blue)}
+span.carrier{width:96px;display:inline-block}
 button.rm{padding:.1rem .5rem;font-size:1rem;color:var(--red)}
 button.add{font-size:.78rem;padding:.2rem .6rem;margin-left:.6rem}
 span.rm{width:30px;display:inline-block}
