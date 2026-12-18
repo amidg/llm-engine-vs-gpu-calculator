@@ -6,7 +6,8 @@
   "2x PCIe 32",
   "2x SXM2 32",
   "4x SXM2 16",
-  "4x SXM2 32"
+  "4x SXM2 32",
+  "4x PCIe 32"
  ],
  "engines": [
   "1CatRT",
@@ -387,6 +388,22 @@
      "ram_per_user": 0,
      "max_users": 1,
      "src": "serial; pack resident 112.5<128; no published"
+    },
+    {
+     "engine": "1CatRT",
+     "config": "4x PCIe 32",
+     "quant": "NVFP4",
+     "status": "e",
+     "vram": 128,
+     "ram_base": 128,
+     "anchors": [
+      {
+       "u": 1,
+       "tps": 75.9
+      }
+     ],
+     "measured": true,
+     "src": "squibloads/vllm-pcie-allreduce RESULTS.md: 4x Tesla V100 (2 NVLink pairs joined by PCIe root complex), 1Cat-vLLM 357d07bcb, Qwen3.8-Flash-Next NVFP4 262k context, decode @6k context 75.9 t/s NCCL (91.5 with custom all-reduce); https://github.com/squibloads/vllm-pcie-allreduce"
     }
    ]
   },

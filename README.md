@@ -118,4 +118,12 @@ Four stages, top to bottom:
 - JimJafar/llm-calc — HF on-disk bytes, GQA/MQA KV, layer-level offload guidance
 - Engine constants: ai/compose.yml (ARENA_PIN, conversation-cache-mib, RAM_KEEP),
   Lapilli README serve flags, Maya README, 1CatRT RELEASE.md
+- 1CatAI/1Cat-vLLM discussion #650 — NVLink vs no-NVLink TP2 A/B: decode 125.22 vs
+  38.60 t/s (3.24x), prefill 2903 vs 1207 t/s (2.41x); 4x V100 PCIe TP4 achieved
+  59-70% of published NVLink numbers; NCCL_P2P_LEVEL=SYS worth +36-49% prefill
+- squibloads/vllm-pcie-allreduce — same model/config (Qwen3.8-Flash-Next NVFP4,
+  262K): 4x V100 2+2 NVLink/PCIe 75.9 t/s NCCL / 91.5 patched vs 4x all-NVLink
+  76.7 / 93.5 @6K; measured all-reduce 44.8 us @128 KiB on PCIe
+- andrewleech/v100-llm-kit — NVLink P2P copy ~33 GB/s vs ~8-13 GB/s over PCIe x8;
+  NCCL+NVLink +17-21% aggregate / +45-66% prefill vs no P2P under concurrency
 
