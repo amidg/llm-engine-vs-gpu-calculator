@@ -207,18 +207,25 @@ def check(model, engine, config, quant, users, kv_bits=None,
           arch=None, table=None, gpu=None):
     """gpu = {mem_bw_gbps, bus} from data/gpus.json (TechPowerUp LLM lookup);
     None keeps the V100 defaults (HBM2 900 GB/s, PCIe Gen3)."""
-    sxm2 = "SXM2" in config
+    sxm = re.search(r"SXM(\d)", config)
+    oam = "OAM" in config
     nvlink = "NVLink" in config
+    fmt = ("SXM" + sxm.group(1)) if sxm else ("OAM" if oam else ("NVLink" if nvlink else "PCIe"))
     bw = (gpu or {}).get("mem_bw_gbps") or HBM
     bus = (gpu or {}).get("bus") or "PCIe 3.0"
     gen = {"3": PCIE_GBPS, "4": 55.0, "5": 105.0}.get(
         (re.search(r"PCIe\s*(\d)", bus).group(1) if re.search(r"PCIe\s*(\d)", bus) else "3"),
         PCIE_GBPS)
+    # SXM host uplink scales with the PCIe gen carried on the baseboard:
+    # SXM2 (Pascal/Volta) = PCIe3-class, SXM4 (Ampere) = PCIe4, SXM5/6 = PCIe5;
+    # OAM host bus = PCIe 4/5 x16 (AMD), Infinity Fabric side is the NVLink analog.
+    uplink = {"2": PCIE_GBPS, "3": 30.0, "4": 55.0, "5": 105.0, "6": 105.0}.get(
+        sxm.group(1) if sxm else "", max(gen, PCIE_GBPS))
     lay = LAYOUT.get(model, {}).get(quant, {})
     pack_gb, weights_gb = lay.get("pack"), lay.get("w")
     kv_bits = kv_bits or KV_BITS.get((model, engine), 16)
     ram_base_gb = max(ram_base_gb, ram_in_gb)
-    out = {"assumptions": (f"HBM {bw:g}x{HBM_EFF}/card, link {'SXM2 shared x16' if sxm2 else ('NVLink x2' if nvlink else bus)}, "
+    out = {"assumptions": (f"HBM {bw:g}x{HBM_EFF}/card, link {'{} shared uplink {:.0f} GB/s'.format(fmt, uplink) if (sxm or oam) else ('NVLink x2' if nvlink else bus)}, "
                            f"MTP x{MTP:g}, cache hit {CACHE_HIT}; KV llama.cpp pad256; "
                            f"table bytes: HF header scan"),
            "fails": [], "warns": [], "ok": []}
@@ -301,7 +308,12 @@ def check(model, engine, config, quant, users, kv_bits=None,
     frac_ram = plan["tier"] / w if w else 0.0
     frac_nvme = plan["spill"] / w if w else 0.0
     hbm_link = bw * cards * HBM_EFF
-    link = SXM2_UPLINK_GBPS if sxm2 else (150.0 * cards if nvlink else gen * cards)
+    if sxm or oam:
+        link = max(uplink, SXM2_UPLINK_GBPS)
+    elif nvlink:
+        link = 150.0 * cards
+    else:
+        link = gen * cards
     f_hbm = (frac_res + (1 - frac_res) * 0.3) * CACHE_HIT
     s_per_token = f_hbm * b / (hbm_link * MTP)
     if frac_ram:

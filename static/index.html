@@ -25,7 +25,7 @@
       <label>Model</label>
       <select id="model"></select>
     </div>
-    <div class="field">
+    <div class="field" id="cfgField" style="display:none">
       <label>GPU configuration</label>
       <select id="config"></select>
     </div>
@@ -53,7 +53,7 @@
       </select>
     </div>
     <div class="field">
-      <label>GPU model (TechPowerUp via LLM)</label>
+      <label>GPU model (default: Tesla V100; TechPowerUp via LLM)</label>
       <input id="gpuname" list="gpulist" placeholder="V100 preset, or type: RTX 5070 Ti">
       <datalist id="gpulist"></datalist>
     </div>
@@ -61,13 +61,13 @@
       <label>&nbsp;</label>
       <button class="ghost" id="btn-gpu">Lookup specs</button>
     </div>
-    <div class="field" id="cardsBox" style="display:none">
+    <div class="field" id="cardsBox">
       <label>Cards</label>
       <select id="ncards"><option>1</option><option selected>2</option><option>4</option><option>8</option></select>
     </div>
-    <div class="field" id="icBox" style="display:none">
-      <label>Interconnect</label>
-      <select id="ic"><option>PCIe</option><option>NVLink</option><option>SXM2</option></select>
+    <div class="field" id="fmtBox">
+      <label>Format (PCIe unless the GPU ships SXM/OAM)</label>
+      <select id="fmt"></select>
     </div>
     <div class="field">
       <label>GPU price (each, USD)</label>

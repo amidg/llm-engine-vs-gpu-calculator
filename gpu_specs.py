@@ -21,6 +21,9 @@ GPU_PROMPT = """Extract GPU hardware characteristics for {name!r} from the spec 
 Return ONLY a JSON object (no prose, no fences) with:
   vram_gb (number), mem_bw_gbps (number), memory_type (e.g. HBM2, GDDR7),
   bus (e.g. "PCIe 5.0 x16"), arch (e.g. "Blackwell", "Volta"),
+  formats (list of the physical form factors this GPU ships in, each one of
+   "PCIe","SXM2","SXM3","SXM4","SXM5","SXM6","OAM"; consumer GeForce/Radeon =
+   ["PCIe"] only; include SXM/OAM ONLY if a page states that module variant),
   tdp_w (number), msrp_usd (number, 0 if unknown),
   quote (short verbatim snippet that contains bandwidth and VRAM)
 Bandwidth: prefer a stated Memory Bandwidth value; if absent, derive from
@@ -157,5 +160,8 @@ def extract(client_llm, llm_model, name, pages):
     vram = g.get("vram_gb"); bw = g.get("mem_bw_gbps")
     ok = (isinstance(vram, (int, float)) and 1 <= vram <= 256
           and isinstance(bw, (int, float)) and 10 <= bw <= 8000)
+    allowed = {"PCIe", "SXM2", "SXM3", "SXM4", "SXM5", "SXM6", "OAM"}
+    fmts = [f for f in (g.get("formats") or []) if f in allowed]
+    g["formats"] = fmts or ["PCIe"]
     g["valid"] = ok
     return g

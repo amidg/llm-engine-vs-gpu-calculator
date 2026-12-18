@@ -192,9 +192,11 @@ def cfg_label(gpus, gbm, ic):
         return None
     if gpus not in (1, 2, 4, 8) or not (4 <= gbm <= 256):
         return None
-    if ic not in ("PCIe", "NVLink", "NVLink-SXM2", "SXM2"):
+    if ic == "NVLink":
+        ic = "SXM2"
+    if ic not in ("PCIe", "SXM2", "SXM3", "SXM4", "SXM5", "SXM6", "OAM"):
         return None
-    return f"{gpus}x {'SXM2' if 'SXM2' in ic else ic} {gbm}"
+    return f"{gpus}x {ic} {gbm}"
 
 def gates_meta(model, engine, config):
     for c in GATES["models"][model]["cells"]:

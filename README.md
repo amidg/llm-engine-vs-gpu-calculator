@@ -8,10 +8,15 @@ TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store
 
 ## What it does
 - Pick model (Qwen3.8-Flash-Next / Hy4-Flash / DeepSeek-V4.1-Flash / Qwen4-35B-A3B),
-  GPU model (17 presets: V100, RTX 3060-5090, A100/H100, RX 7800XT-9070XT, MI300X —
-  or type any NVIDIA/AMD card and press Lookup / paste TechPowerUp page text;
-  specs extracted by the same OpenCode LLM backend as README sync, quote-verified,
-  cached in data/gpus.json), cards + interconnect, engine, quant, users, price.
+  GPU model (28 presets: V100 default, P100, RTX 3060-5090, A100/A30/A40/L40S, H100/H200,
+  B200, RX 7800XT-9070XT, MI50-MI300X — or type any NVIDIA/AMD card and press Lookup /
+  paste TechPowerUp page text; specs extracted by the same OpenCode LLM backend as
+  README sync, quote-verified, cached in data/gpus.json), then number of cards and
+  format. Format is data-driven: PCIe is the default; SXM2/3/4/5/6 (NVIDIA generations,
+  not cross-compatible) and OAM (AMD) are offered only for GPUs that ship in them —
+  P100/V100/V100S PCIe+SXM2, A100/A800 PCIe+SXM4, H100 PCIe+SXM5, H200 SXM5,
+  B200/B300 SXM6-only, MI210/MI100/MI50 PCIe-only, MI250X/MI300X OAM-only,
+  all consumer GeForce/Radeon PCIe-only.
 - Shows decode t/s per user + aggregate, interpolation status (measured / interpolated /
   extrapolated / estimate / structural-X), host RAM GB at N users, context, max users,
   t/s per $1,000, $ per user at ≥50 t/s.
@@ -65,6 +70,14 @@ TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store
   TechPowerUp page text (UI: "paste the page text"). All extractions require a verbatim
   quote and are cached in data/gpus.json. Non-V100 GPUs: engines without published builds
   (1Cat-vLLM, Lapilli) are marked X; bandwidth/link ceilings use the retrieved specs.
+- Form factors per GPU (formats field in data/gpus.json; LLM prompt demands them only
+  when the page states the module variant). Physics models the host uplink per SXM
+  generation (SXM2=PCIe3-class 26 GB/s, SXM4=55, SXM5/6=105; OAM=host PCIe gen), and
+  the SXM/OAM carrier+cooling cost field appears only for module formats.
+  Research basis: gpuresource.com/nvidia-datacenter-gpu-lineage (per-SKU form factors),
+  en.wikipedia.org/wiki/SXM_(socket) (SXM generations, DGX/HGX baseboards),
+  amd.com MI300X specs ("GPU Form Factor OAM Module", MI210 = PCIe),
+  AMD MI200 sales playbook (MI250/X = OAM, MI210 = PCIe).
 - LLM-extracted rows land with origin=llm, curated seeds origin=seed; verify a synced number
   against its stored quote before trusting it. Never promote on a single scraped row.
 - Dev without container: pip install -r requirements.txt && uvicorn app:app --port 8090

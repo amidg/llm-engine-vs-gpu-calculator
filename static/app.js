@@ -21,27 +21,42 @@ async function init(){
   $("btn-gpu").onclick = gpuLookup;
   $("btn-gputext").onclick = gpuFromText;
   $("gpuname").oninput = () => { gpuCfg(); fillQuant(); calc(); };
-  ["ncards","ic"].forEach(id => $(id).onchange = calc);
+  ["ncards","fmt"].forEach(id => $(id).onchange = () => { syncSxm2(); calc(); });
   $("btn-sync").onclick = doSync;
   fillQuant();
   fillTquant();
   fillGpus();
+  gpuCfg();
   syncSxm2();
   calc();
 }
 
 function fillGpus(){
   $("gpulist").innerHTML = Object.keys(S.gpus||{}).map(k=>`<option>${k}</option>`).join("");
+  if(!$("gpuname").value) $("gpuname").value = "tesla v100 32gb";
 }
 function gpuCfg(){
   const g = (S.gpus||{})[$("gpuname").value.trim().toLowerCase()];
-  const on = !!g;
-  $("cardsBox").style.display = on ? "" : "none";
-  $("icBox").style.display = on ? "" : "none";
-  $("gpuchip").textContent = on
-    ? `${g.name}: ${g.vram_gb} GB ${g.memory_type||""} @ ${g.mem_bw_gbps} GB/s · ${g.bus||""} · ${g.arch||""} · TDP ${g.tdp_w||"?"} W${g.msrp_usd?` · MSRP $${g.msrp_usd}`:""} · sources: ${(g.sources||[]).join(", ")}`
-    : "";
+  const fmtSel = $("fmt");
+  if(g){
+    const fmts = g.formats && g.formats.length ? g.formats : ["PCIe"];
+    const prev = fmtSel.value;
+    fmtSel.innerHTML = fmts.map(f=>`<option>${f}</option>`).join("");
+    fmtSel.value = fmts.includes(prev) ? prev
+                 : (fmts.includes("PCIe") ? "PCIe" : fmts[0]);
+    $("gpuchip").textContent = `${g.name}: ${g.vram_gb} GB ${g.memory_type||""} @ ${g.mem_bw_gbps} GB/s · ${g.bus||""} · ${fmts.join("/")} · ${g.arch||""} · TDP ${g.tdp_w||"?"} W${g.msrp_usd?` · MSRP $${g.msrp_usd}`:""} · sources: ${(g.sources||[]).join(", ")}`;
+  } else {
+    fmtSel.innerHTML = "<option>PCIe</option>";
+    $("gpuchip").textContent = $("gpuname").value.trim()
+      ? "unknown GPU — press Lookup specs" : "pick a GPU model";
+  }
+  syncSxm2();
   return g || null;
+}
+function currentCfg(){
+  const g = (S.gpus||{})[$("gpuname").value.trim().toLowerCase()];
+  if(!g) return $("config").value;
+  return `${$("ncards").value}x ${$("fmt").value} ${g.vram_gb}`;
 }
 async function gpuLookup(){
   const name = $("gpuname").value.trim();
@@ -94,10 +109,11 @@ function fillTquant(){
 
 let sxm2Touched = false;
 function syncSxm2(){
-  const sxm2 = $("config").value.includes("SXM2");
+  const cfg = currentCfg();
+  const sxm2 = /SXM|OAM/.test(cfg);
   $("sxm2box").style.display = sxm2 ? "" : "none";
   if (sxm2 && !sxm2Touched)
-    $("sxm2extra").value = $("config").value.startsWith("4x") ? 560 : 280;
+    $("sxm2extra").value = cfg.startsWith("4x") ? 560 : 280;
 }
 
 function cellsFor(model, engine, config){
@@ -123,18 +139,18 @@ function fill(sel, opts){
 
 function cell(){
   const m = S.models[$("model").value];
-  return m.cells.find(c=>c.engine===$("engine").value && c.config===$("config").value);
+  return m.cells.find(c=>c.engine===$("engine").value && c.config===currentCfg());
 }
 
 async function calc(){
   const g = gpuCfg();
-  const cfg = g ? `${$("ncards").value}x ${$("ic").value} ${g.vram_gb}` : $("config").value;
+  const cfg = currentCfg();
   const payload = {model:$("model").value, config:cfg,
     gpu_name: g ? $("gpuname").value.trim() : null,
     engine:$("engine").value, quant:$("quant").value||null,
     users:+$("users").value, gpu_price:+$("price").value, ctx_k:+$("ctx").value,
     ram_gb:+$("ramgb").value, nvme_gb:+$("nvmegb").value,
-    sxm2_extra:$("config").value.includes("SXM2") ? +$("sxm2extra").value : 0,
+    sxm2_extra:/SXM|OAM/.test(cfg) ? +$("sxm2extra").value : 0,
     table_variant:$("tquant").value};
   const r = await (await fetch("/api/calc",{method:"POST",
     headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})).json();
