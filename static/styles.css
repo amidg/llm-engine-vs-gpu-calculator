@@ -115,12 +115,16 @@ table.recs tr.best td:first-child{border-left:3px solid var(--green)}
 .badge.x{background:#6b7280;color:#fff}
 
 /* GPU entries + colored results */
-.ents{display:grid;gap:.5rem;margin:.4rem 0 .8rem}
-.entrow{display:grid;grid-template-columns:minmax(160px,1.5fr) 60px 80px 88px 96px 30px minmax(160px,2fr);
+.ents{display:grid;gap:.5rem;margin:.25rem 0 .8rem}
+.entshead{display:grid;grid-template-columns:minmax(110px,1fr) minmax(140px,1.3fr) 56px 74px 82px 90px 28px minmax(150px,1.6fr);
+  gap:.5rem;padding:.3rem .6rem .4rem;font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--gray);border-bottom:2px solid var(--ink);font-weight:700}
+.entrow{display:grid;grid-template-columns:minmax(110px,1fr) minmax(140px,1.3fr) 56px 74px 82px 90px 28px minmax(150px,1.6fr);
   gap:.5rem;align-items:center;border:1px solid var(--gray);padding:.5rem .6rem;border-radius:2px}
 .entrow input,.entrow select{padding:.35rem .4rem;font-size:.85rem}
+.entrow input.entname{font-weight:700;font-family:var(--mono)}
 .entrow input.carrier{border-color:var(--blue)}
-span.carrier{width:96px;display:inline-block}
+span.carrier{width:90px;display:inline-block}
 button.rm{padding:.1rem .5rem;font-size:1rem;color:var(--red)}
 button.add{font-size:.78rem;padding:.2rem .6rem;margin-left:.6rem}
 span.rm{width:30px;display:inline-block}
@@ -134,4 +138,4 @@ article.ent .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130
 .big.low{color:#e11d48}
 .big.bad2{color:#fff;background:var(--red);border-radius:2px}
 .controls.addgpu{margin-top:.6rem;border-top:1px dashed var(--gray);padding-top:.7rem}
-@media(max-width:768px){.entrow{grid-template-columns:1fr 1fr 1fr;grid-auto-rows:auto}}
+@media(max-width:768px){.entrow{grid-template-columns:1fr 1fr 1fr}.entshead{display:none}}
