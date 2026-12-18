@@ -3,6 +3,15 @@
 LLM inference speed/RAM/$ calculator for NVIDIA and AMD GPUs (V100 presets + any GPU via
 TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store.
 
+Three stages, top to bottom:
+1. Model & requirements — model, engine, quant, users, context, minimum decode t/s.
+2. Host system — curated presets (laptop / desktop / 2x V100 VFIO VM / 4-slot SXM server)
+   filling CPU cores, RAM, NVMe; per-engine core requirement note (curated dict).
+3. GPU recommendation — /api/recommend ranks every catalog GPU x card count x format
+   through the physics gates + bandwidth ceiling: feasible first, meets-target first,
+   then cheapest (curated price table + SXM/OAM carrier per card); minimum viable at
+   top; click a row to apply it and see full results, memory pools, engine matrix.
+
     ./restart.sh          # build + replace container (removes the old one)
     # http://127.0.0.1:8090
 
@@ -39,8 +48,9 @@ TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store
   The UI reads the DB at runtime; synced rows persist across restarts.
 
 ## Endpoints
-    GET  /api/state        model/engine/config/quant + anchors + gpus (built from DB + static gates)
+    GET  /api/state        model/engine/config/quant + anchors + gpus + systems + cpu_req
     POST /api/calc         {model,engine,config,quant,users,gpu_price,ram_gb,nvme_gb,gpu_name} -> metrics
+    POST /api/recommend    {model,engine,quant,users,ctx_k,min_tps,ram_gb,nvme_gb} -> ranked GPU options
     POST /api/sync         README -> LLM -> SQLite
     GET  /api/rows         raw DB rows
     GET  /api/model-card?repo=Qwen/Qwen4-35B-A3B

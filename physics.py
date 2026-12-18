@@ -281,6 +281,8 @@ def check(model, engine, config, quant, users, kv_bits=None,
     pools = build_pools(model, engine, config, quant, users, kvu, plan,
                         ram_in_gb=ram_in_gb, nvme_in_gb=nvme_in_gb)
     out["pools"] = pools
+    out["plan"] = {kk: plan.get(kk, 0) for kk in
+                   ("resident_w", "tier", "spill", "kv_total", "w")}
     ram_used = next((p["used"] for p in pools if p["name"] == "System RAM"), 0)
     if ram_used > ram_in_gb:
         msg = (f"host RAM: engine needs {ram_used:.0f} GB > configured {ram_in_gb:.0f} GB "
@@ -347,7 +349,94 @@ ENGINE_NOTES = {
               "cold experts mmap from SSD, KV int8 on cards; 524K continuity native.",
 }
 
-def baseline(model, quant, users, ctx_k, kv_bits, arch=None, table=None,
+ENGINE_CPU = {          # curated: host cores the engine wants (slots are GPU-side)
+    "1Cat-vLLM": 8, "Lapilli": 12, "Strata-V100": 16, "Maya": 16,
+}
+
+SYSTEMS = {             # curated stage-2 presets (cores / RAM GB / NVMe GB)
+    "Laptop (Strata)":              {"cores": 14, "ram_gb": 64,  "nvme_gb": 1024},
+    "Desktop (16c / 128 GB)":       {"cores": 16, "ram_gb": 128, "nvme_gb": 2048},
+    "2x V100 server (VFIO VM)":     {"cores": 32, "ram_gb": 96,  "nvme_gb": 2048},
+    "4-slot SXM2/OAM server":       {"cores": 64, "ram_gb": 128, "nvme_gb": 2048},
+    "Minimum (8c / 64 GB)":         {"cores": 8,  "ram_gb": 64,  "nvme_gb": 1024},
+}
+
+PRICE_EST = {           # curated fallbacks where MSRP is not public (street, USD)
+    "tesla p100 16gb": 300, "tesla v100 16gb": 600, "tesla v100s 32gb": 900,
+    "a100 40gb": 6500, "a100 80gb": 9000, "h100 sxm 80gb": 25000,
+    "h200 sxm 141gb": 30000, "a30 24gb": 3500, "a40 48gb": 3000,
+    "l40s 48gb": 7000, "mi50 16gb": 200, "mi210 64gb": 6500,
+    "mi250x 128gb": 9000, "mi300x": 12000,
+}
+
+CARRIER_PER_CARD = 140.0   # SXM/OAM carrier + cooling, per card (2x=280, 4x=560)
+
+
+def engine_gpu_ok(engine, gname):
+    """curated: which engines have published builds for this GPU class"""
+    g = gname.lower()
+    v100 = "v100" in g
+    amd = bool(re.search(r"radeon|\brx\s*\d|mi\d+|instinct|7900|7800|6800", g))
+    if engine in ("Lapilli", "1Cat-vLLM"):
+        return v100
+    if engine == "Maya":
+        return not amd
+    return True
+
+
+def recommend(model, engine, quant, users, ctx_k, min_tps, ram_in_gb,
+              nvme_in_gb, gpus, arch=None, table=None, top=10):
+    """Rank (GPU x cards x format) for the requirements; cheapest viable first."""
+    kv_bits = KV_BITS.get((model, engine), 16)
+    rows = []
+    for k, spec in gpus.items():
+        if not spec.get("valid") or not engine_gpu_ok(engine, k):
+            continue
+        price = spec.get("msrp_usd") or PRICE_EST.get(k) or 0
+        fmts = spec.get("formats") or ["PCIe"]
+        for fmt in fmts:
+            for n in (1, 2, 4, 8):
+                config = f"{n}x {fmt} {spec['vram_gb']}"
+                res = check(model, engine, config, quant, users, ctx_k=ctx_k,
+                            ram_in_gb=ram_in_gb, nvme_in_gb=nvme_in_gb,
+                            arch=arch, table=table, gpu=spec)
+                if res.get("skipped"):
+                    continue
+                ceil = res.get("ceiling_tps_user")
+                cost = (n * price + (CARRIER_PER_CARD * n if fmt != "PCIe" else 0)
+                        if price else None)
+                plan = res.get("plan", {})
+                ok = not res.get("fails")
+                rows.append({
+                    "gpu": spec.get("name", k), "key": k, "format": fmt,
+                    "cards": n, "config": config,
+                    "vram_total": n * spec["vram_gb"],
+                    "ceiling": ceil, "feasible": ok,
+                    "meets": bool(ok and ceil and ceil >= (min_tps or 0)),
+                    "cost": cost or None,
+                    "price_each": price or None,
+                    "placement": (f"{plan.get('resident_w', 0):.0f} VRAM"
+                                  f" + {plan.get('tier', 0):.0f} RAM"
+                                  f" + {plan.get('spill', 0):.0f} SSD"),
+                    "ram_used": res.get("ram_used_gb"),
+                    "fails": res.get("fails", [])[:1],
+                })
+    rows.sort(key=lambda r: (not r["feasible"], not r["meets"],
+                             r["cost"] if r["cost"] else 10 ** 9,
+                             -(r["ceiling"] or 0)))
+    out, seen = [], set()
+    for r in rows:
+        key = (r["key"], r["format"])
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(r)
+        if len(out) >= top:
+            break
+    return out
+
+
+def baseline(model, quant, users, ctx_k, kv_bits=16, arch=None, table=None,
              config="2x SXM2 32", ram_in_gb=96, nvme_in_gb=1024, gpu=None):
     """Engine-agnostic floor: exact bytes + pools. No placement policy here."""
     lay = LAYOUT.get(model, {}).get(quant, {})

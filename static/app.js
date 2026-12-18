@@ -8,15 +8,21 @@ async function init(){
   fill($("model"), Object.keys(S.models));
   fill($("config"), S.configs);
   fill($("engine"), S.engines);
-  ["model","config","engine"].forEach(id => $(id).onchange = () => { if(id==="config") syncSxm2(); if(id==="model") fillTquant(); fillQuant(); calc(); });
-  $("ctx").onchange = () => { fillQuant(); calc(); };
-  $("quant").onchange = calc;
-  $("tquant").onchange = calc;
-  $("users").oninput = () => { $("u-val").textContent = $("users").value; calc(); };
+  const req = () => { calc(); requestRec(); };
+  $("model").onchange = () => { fillTquant(); fillQuant(); req(); };
+  $("engine").onchange = () => { fillQuant(); cpuNote(); req(); };
+  $("config").onchange = () => { syncSxm2(); fillQuant(); calc(); };
+  $("ctx").onchange = () => { fillQuant(); req(); };
+  $("quant").onchange = req;
+  $("tquant").onchange = req;
+  $("users").oninput = () => { $("u-val").textContent = $("users").value; req(); };
+  $("mints").oninput = requestRec;
+  $("sys").onchange = () => { if($("sys").value) sysChanged(); else { cpuNote(); requestRec(); } };
+  $("cores").oninput = () => { $("sys").value=""; cpuNote(); requestRec(); };
   $("price").oninput = calc;
   $("sxm2extra").oninput = () => { sxm2Touched = true; calc(); };
-  $("ramgb").oninput = calc;
-  $("nvmegb").oninput = calc;
+  $("ramgb").oninput = () => { $("sys").value=""; req(); };
+  $("nvmegb").oninput = () => { $("sys").value=""; req(); };
   $("btn-card").onclick = fetchCard;
   $("btn-gpu").onclick = gpuLookup;
   $("btn-gputext").onclick = gpuFromText;
@@ -27,8 +33,75 @@ async function init(){
   fillTquant();
   fillGpus();
   gpuCfg();
+  fillSys();
   syncSxm2();
   calc();
+  requestRec();
+}
+
+function fillSys(){
+  $("sys").innerHTML = '<option value="">custom</option>' +
+    Object.keys(S.systems||{}).map(k=>`<option>${k}</option>`).join("");
+  $("sys").value = "2x V100 server (VFIO VM)";
+  sysChanged();
+}
+function sysChanged(){
+  const s = (S.systems||{})[$("sys").value];
+  if(s){ $("cores").value=s.cores; $("ramgb").value=s.ram_gb; $("nvmegb").value=s.nvme_gb; }
+  cpuNote(); requestRec();
+}
+function cpuNote(){
+  const req = (S.cpu_req||{})[$("engine").value];
+  const c = +$("cores").value;
+  $("cpunote").textContent = req
+    ? (c < req ? `⚠ ${$("engine").value} wants ≥${req} cores (tokenization / n-gram / mmap I/O) — ${c} cores will bottleneck decode`
+               : `✓ ${c} cores ≥ ${req} required by ${$("engine").value}`)
+    : "";
+}
+let RECS = [];
+async function requestRec(){
+  const payload = {model:$("model").value, engine:$("engine").value,
+    quant:$("quant").value||null, users:+$("users").value, ctx_k:+$("ctx").value,
+    min_tps:+$("mints").value||0, ram_gb:+$("ramgb").value, nvme_gb:+$("nvmegb").value,
+    table_variant:$("tquant").value};
+  let j;
+  try {
+    j = await (await fetch("/api/recommend",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})).json();
+  } catch(e){ return; }
+  RECS = j.rows || [];
+  renderRecs(payload.min_tps);
+}
+function renderRecs(minTps){
+  const tb = $("recs");
+  if(!RECS.length){ tb.innerHTML = "<tr><td>no candidates</td></tr>"; return; }
+  tb.innerHTML =
+    "<tr class='h'><th></th><th>GPU</th><th>cards · format</th><th>VRAM</th>" +
+    `<th>ceiling t/s/user</th><th>placement GB</th><th>GPU cost</th></tr>` +
+    RECS.map((r,i)=>`<tr class="rec${r.feasible&&r.meets&&i===0?" best":""}" data-i="${i}">
+      <td>${!r.feasible ? '<span class="badge x">✗</span>'
+          : r.meets ? `<span class="badge ok">✓ ≥${minTps}</span>`
+          : '<span class="badge e">below target</span>'}</td>
+      <td><b>${r.gpu}</b></td>
+      <td class="mono">${r.cards}× ${r.format}</td>
+      <td class="mono">${r.vram_total}</td>
+      <td class="mono" title="${(r.fails||[]).join("; ")||""}">${r.ceiling ?? "—"}${!r.feasible&&r.fails&&r.fails[0]?" ⚠":""}</td>
+      <td class="mono">${r.placement}</td>
+      <td class="mono">${r.cost ? "$"+Math.round(r.cost).toLocaleString() : "n/a"}</td>
+    </tr>`).join("");
+  tb.querySelectorAll("tr[data-i]").forEach(tr => tr.onclick = () => applyRec(+tr.dataset.i));
+}
+function applyRec(i){
+  const r = RECS[i];
+  if(!r) return;
+  $("gpuname").value = r.key;
+  gpuCfg();
+  $("ncards").value = String(r.cards);
+  const f = $("fmt");
+  if([...f.options].some(o => o.value === r.format)) f.value = r.format;
+  if(r.price_each) $("price").value = r.price_each;
+  calc();
+  $("results").scrollIntoView({behavior:"smooth"});
 }
 
 function fillGpus(){

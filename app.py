@@ -178,6 +178,26 @@ def gpu_text(payload: dict):
 def gpus():
     return load_gpus()
 
+@app.post("/api/recommend")
+def recommend(payload: dict):
+    model = payload.get("model")
+    engine = payload.get("engine")
+    if not model or not engine:
+        return JSONResponse({"error": "model+engine required"}, 400)
+    users = int(payload.get("users") or 1)
+    ctx_k = int(payload.get("ctx_k") or 262)
+    ram_in = float(payload.get("ram_gb") or 96)
+    nvme_in = float(payload.get("nvme_gb") or 1024)
+    min_tps = float(payload.get("min_tps") or 0)
+    quant = payload.get("quant")
+    tbl = table_variant(model, payload.get("table_variant",
+                                           default_table_variant(model)))
+    rows = physics.recommend(model, engine, quant, users, ctx_k, min_tps,
+                             ram_in, nvme_in, load_gpus(),
+                             arch=app.state.arch.get(model), table=tbl,
+                             top=int(payload.get("top") or 10))
+    return {"rows": rows, "cpu_req": physics.ENGINE_CPU.get(engine)}
+
 ENG_URLS = [
     ("Lapilli", "https://raw.githubusercontent.com/chris83-dev/lapilli-v100/main/README.md"),
     ("Maya", "https://raw.githubusercontent.com/mw00/project-maya/main/README.md"),
@@ -316,6 +336,8 @@ def state():
     st["tables"] = getattr(app.state, "tables", {})
     st["table_defaults"] = {m: default_table_variant(m) for m in st["models"]}
     st["gpus"] = load_gpus()
+    st["systems"] = physics.SYSTEMS
+    st["cpu_req"] = physics.ENGINE_CPU
     return st
 
 @app.post("/api/calc")

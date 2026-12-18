@@ -3,105 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>V100 Inference Calculator</title>
+<title>LLM engine-vs-GPU calculator</title>
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 <nav>
-  <div class="logo">V100<span>/calc</span></div>
+  <div class="logo">engine<span>/</span>gpu<span>·</span>calc</div>
   <div class="nav-links">
     <button id="btn-sync" class="ghost">Sync engine data</button>
   </div>
 </nav>
 <main>
   <section class="hero">
-    <h1>Speed, RAM and <span class="accent">$</span> per user on Volta.</h1>
-    <p class="sub">Published benchmark anchors from 1Cat-vLLM · Lapilli · Strata-V100 · Maya.
-    Measured = solid, <span class="badge e">estimate</span>, X = structurally impossible.</p>
+    <h1>Requirements <span class="accent">→</span> system <span class="accent">→</span> GPU.</h1>
+    <p class="sub">Measured anchors from 1Cat-vLLM · Lapilli · Strata-V100 · Maya,
+    physics floors from HF metadata, GPU specs via TechPowerUp/LLM.
+    <span class="badge e">estimate</span> · X = structurally impossible.</p>
   </section>
 
-  <section class="controls">
-    <div class="field">
-      <label>Model</label>
-      <select id="model"></select>
-    </div>
-    <div class="field" id="cfgField" style="display:none">
-      <label>GPU configuration</label>
-      <select id="config"></select>
-    </div>
-    <div class="field">
-      <label>Engine</label>
-      <select id="engine"></select>
-    </div>
-    <div class="field">
-      <label>Quant / pack</label>
-      <select id="quant"></select>
-    </div>
-    <div class="field">
-      <label>Parallel users <span id="u-val" class="mono">1</span></label>
-      <input type="range" id="users" min="1" max="16" value="1">
-    </div>
-    <div class="field">
-      <label>Context per session</label>
-      <select id="ctx">
-        <option value="32">32K</option>
-        <option value="64">64K</option>
-        <option value="128">128K</option>
-        <option value="262" selected>262K</option>
-        <option value="500">500K</option>
-        <option value="1000">1M</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>GPU model (default: Tesla V100; TechPowerUp via LLM)</label>
-      <input id="gpuname" list="gpulist" placeholder="V100 preset, or type: RTX 5070 Ti">
-      <datalist id="gpulist"></datalist>
-    </div>
-    <div class="field">
-      <label>&nbsp;</label>
-      <button class="ghost" id="btn-gpu">Lookup specs</button>
-    </div>
-    <div class="field" id="cardsBox">
-      <label>Cards</label>
-      <select id="ncards"><option>1</option><option selected>2</option><option>4</option><option>8</option></select>
-    </div>
-    <div class="field" id="fmtBox">
-      <label>Format (PCIe unless the GPU ships SXM/OAM)</label>
-      <select id="fmt"></select>
-    </div>
-    <div class="field">
-      <label>GPU price (each, USD)</label>
-      <input type="number" id="price" value="900" min="0" step="10">
-    </div>
-    <div class="field" id="sxm2box" style="display:none">
-      <label>SXM2 carrier board + cooling (USD)</label>
-      <input type="number" id="sxm2extra" value="560" min="0" step="20">
-    </div>
-    <div class="field">
-      <label>n-gram/PLE table</label>
-      <select id="tquant"></select>
-    </div>
-    <div class="field">
-      <label>System RAM (GB)</label>
-      <input type="number" id="ramgb" value="96" min="8" step="8">
-    </div>
-    <div class="field">
-      <label>NVMe capacity (GB)</label>
-      <input type="number" id="nvmegb" value="1024" min="64" step="128">
-    </div>
-    <div class="field wide" id="gpuchip"></div>
-    <details class="field wide" id="gpuPasteBox">
-      <summary>Stuck? TechPowerUp blocks headless fetches — paste the page text</summary>
-      <textarea id="gputext" rows="4" placeholder="Open the TechPowerUp gpu-specs page, Ctrl+A / Ctrl+C, paste here, press Extract"></textarea>
-      <button class="ghost" id="btn-gputext">Extract specs from pasted text (LLM)</button>
-    </details>
-    <div class="field wide hf">
-      <label>Hugging Face model card (live lookup)</label>
-      <div class="row">
-        <input type="text" id="repo" placeholder="Qwen/Qwen4-35B-A3B">
-        <button id="btn-card" class="primary">Fetch</button>
+  <section class="stage">
+    <h2><span class="step">1</span> Model &amp; requirements</h2>
+    <div class="controls">
+      <div class="field">
+        <label>Model</label>
+        <select id="model"></select>
       </div>
-      <div id="card" class="cardbox"></div>
+      <div class="field">
+        <label>Engine</label>
+        <select id="engine"></select>
+      </div>
+      <div class="field">
+        <label>Quant / pack</label>
+        <select id="quant"></select>
+      </div>
+      <div class="field">
+        <label>n-gram/PLE table</label>
+        <select id="tquant"></select>
+      </div>
+      <div class="field">
+        <label>Parallel users <span id="u-val" class="mono">1</span></label>
+        <input type="range" id="users" min="1" max="16" value="1">
+      </div>
+      <div class="field">
+        <label>Context per session</label>
+        <select id="ctx">
+          <option value="32">32K</option>
+          <option value="64">64K</option>
+          <option value="128">128K</option>
+          <option value="262" selected>262K</option>
+          <option value="500">500K</option>
+          <option value="1000">1M</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Minimum decode t/s per user</label>
+        <input type="number" id="mints" value="50" min="1" step="5">
+      </div>
+      <div class="field" id="cfgField" style="display:none">
+        <label>GPU configuration</label>
+        <select id="config"></select>
+      </div>
+      <div class="field wide hf">
+        <label>Hugging Face model card (live lookup)</label>
+        <div class="row">
+          <input type="text" id="repo" placeholder="Qwen/Qwen4-35B-A3B">
+          <button id="btn-card" class="primary">Fetch</button>
+        </div>
+        <div id="card" class="cardbox"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <h2><span class="step">2</span> Host system</h2>
+    <div class="controls">
+      <div class="field wide">
+        <label>Pre-set</label>
+        <select id="sys"></select>
+      </div>
+      <div class="field">
+        <label>CPU cores</label>
+        <input type="number" id="cores" value="32" min="2" step="2">
+      </div>
+      <div class="field">
+        <label>System RAM (GB)</label>
+        <input type="number" id="ramgb" value="96" min="8" step="8">
+      </div>
+      <div class="field">
+        <label>NVMe capacity (GB)</label>
+        <input type="number" id="nvmegb" value="2048" min="64" step="128">
+      </div>
+      <div class="field wide" id="cpunote"></div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <h2><span class="step">3</span> GPU recommendation <span class="sub2">cheapest viable first</span></h2>
+    <table class="recs" id="recs"></table>
+    <div class="controls">
+      <div class="field">
+        <label>GPU model (default: Tesla V100; TechPowerUp via LLM)</label>
+        <input id="gpuname" list="gpulist" placeholder="V100 preset, or type: RTX 5070 Ti">
+        <datalist id="gpulist"></datalist>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="ghost" id="btn-gpu">Lookup specs</button>
+      </div>
+      <div class="field" id="cardsBox">
+        <label>Cards</label>
+        <select id="ncards"><option>1</option><option selected>2</option><option>4</option><option>8</option></select>
+      </div>
+      <div class="field" id="fmtBox">
+        <label>Format (PCIe unless the GPU ships SXM/OAM)</label>
+        <select id="fmt"></select>
+      </div>
+      <div class="field">
+        <label>GPU price (each, USD)</label>
+        <input type="number" id="price" value="900" min="0" step="10">
+      </div>
+      <div class="field" id="sxm2box" style="display:none">
+        <label>SXM/OAM carrier board + cooling (USD)</label>
+        <input type="number" id="sxm2extra" value="560" min="0" step="20">
+      </div>
+      <div class="field wide" id="gpuchip"></div>
+      <details class="field wide" id="gpuPasteBox">
+        <summary>Stuck? TechPowerUp blocks headless fetches — paste the page text</summary>
+        <textarea id="gputext" rows="4" placeholder="Open the TechPowerUp gpu-specs page, Ctrl+A / Ctrl+C, paste here, press Extract"></textarea>
+        <button class="ghost" id="btn-gputext">Extract specs from pasted text (LLM)</button>
+      </details>
     </div>
   </section>
 
@@ -135,7 +165,7 @@
 
   <section id="syncbox" class="syncbox"></section>
 </main>
-<footer>V100/calc — curated published data <span class="mono" id="updated"></span> · estimates labeled · interpolation is log-log between anchors, never physics.</footer>
+<footer>engine/gpu·calc — curated published data <span class="mono" id="updated"></span> · estimates labeled · interpolation is log-log between anchors, never physics.</footer>
 <script src="/static/app.js"></script>
 </body>
 </html>

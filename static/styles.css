@@ -36,8 +36,9 @@ button.ghost:hover{background:var(--panel)}
 .cardbox .mono{font-family:var(--mono);font-size:.8rem;color:var(--ink)}
 .packline{background:var(--panel);border-left:4px solid var(--blue);padding:.6rem 1rem;
   font-size:.9rem;margin-bottom:1.5rem}
-.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--ink);
+.results{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:1px;background:var(--ink);
   border:1px solid var(--ink)}
+@media(max-width:900px){.results{grid-template-columns:repeat(2,1fr)}}
 .stat{background:var(--paper);padding:1.2rem 1rem;text-align:center}
 .big{font-size:2rem;font-weight:700;color:var(--blue)}
 .big.bad{color:var(--red)}
@@ -94,3 +95,21 @@ details summary{cursor:pointer;font-weight:500}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 footer{border-top:2px solid var(--ink);padding:1rem 1.5rem;font-size:.8rem;color:var(--gray)}
 @media(max-width:768px){.controls,.results{grid-template-columns:1fr 1fr}}
+
+/* staged wizard */
+.stage{border-top:3px solid var(--ink);margin-top:1.6rem;padding-top:.9rem}
+.stage h2{font-size:1.05rem;display:flex;align-items:center;gap:.55rem;margin-bottom:.7rem}
+.step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  background:var(--ink);color:#fff;font-family:var(--mono);font-size:.8rem;border-radius:2px}
+.sub2{font-size:.72rem;color:var(--gray);font-weight:400}
+#cpunote{font-size:.78rem;color:var(--gray)}
+table.recs{width:100%;border-collapse:collapse;font-size:.8rem;margin:.2rem 0 .9rem}
+table.recs th{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gray);
+  text-align:left;padding:.3rem .5rem;border-bottom:2px solid var(--ink)}
+table.recs td{padding:.38rem .5rem;border-bottom:1px solid #e2e2e2;vertical-align:top}
+table.recs tr.rec{cursor:pointer}
+table.recs tr.rec:hover{background:#f3f4f6}
+table.recs tr.best{background:#ecfdf5}
+table.recs tr.best td:first-child{border-left:3px solid var(--green)}
+.badge.ok{background:var(--green);color:#fff}
+.badge.x{background:#6b7280;color:#fff}
