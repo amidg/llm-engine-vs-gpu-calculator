@@ -93,23 +93,16 @@
     <h2><span class="step">3</span> GPUs <button class="ghost add" id="btn-add">+ Add GPU</button></h2>
     <div class="entshead" id="entshead"></div>
     <div class="ents" id="entries"></div>
-    <div class="controls addgpu">
-      <div class="field">
-        <label>Add a GPU outside the catalog (TechPowerUp via LLM)</label>
-        <input id="newgpu" list="gpulist" placeholder="e.g. RTX 4090, Radeon RX 7600 XT">
-        <datalist id="gpulist"></datalist>
+    <div class="field wide" id="gpuchip"></div>
+    <datalist id="gpulist"></datalist>
+    <details class="field wide" id="gpuPasteBox">
+      <summary>Lookup blocked for this GPU? Paste its TechPowerUp page text (TPU blocks headless fetches)</summary>
+      <div class="row">
+        <input id="pastename" placeholder="GPU name, e.g. RTX 5060 Ti">
+        <button class="ghost" id="btn-gputext">Extract specs (LLM)</button>
       </div>
-      <div class="field">
-        <label>&nbsp;</label>
-        <button class="ghost" id="btn-gpu">Lookup specs</button>
-      </div>
-      <div class="field wide" id="gpuchip"></div>
-      <details class="field wide" id="gpuPasteBox">
-        <summary>Stuck? TechPowerUp blocks headless fetches — paste the page text</summary>
-        <textarea id="gputext" rows="4" placeholder="Open the TechPowerUp gpu-specs page, Ctrl+A / Ctrl+C, paste here, press Extract"></textarea>
-        <button class="ghost" id="btn-gputext">Extract specs from pasted text (LLM)</button>
-      </details>
-    </div>
+      <textarea id="gputext" rows="4" placeholder="Open the TechPowerUp gpu-specs page, Ctrl+A / Ctrl+C, paste here"></textarea>
+    </details>
     <div id="legend" class="legend"></div>
     <div id="gpuResults"></div>
   </section>

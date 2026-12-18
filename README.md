@@ -7,12 +7,15 @@ Three stages, top to bottom:
 1. Model & requirements — model, engine, quant, users, context, minimum decode t/s.
 2. Host system — CPU cores, RAM, NVMe inputs (no presets); per-engine core note.
 3. GPUs — add GPU entries with the + button (model / cards / format / price, ×
-   removes); TechPowerUp LLM lookup + paste-text adds GPUs outside the catalog.
-   Each entry renders its own result card: decode t/s per user colored against the
-   target (green ≥target, amber ≥70%, orange ≥40%, red below; measured value if
-   published anchors exist, otherwise the physics ceiling labeled "est. ceiling"),
-   aggregate, host RAM, $/user, t/s per $1k, segmented memory-pool bars, engine
-   feasibility matrix, checks & assumptions.
+   removes; SXM/OAM rows expose an editable carrier+cooling cost). The GPU model
+   box is the search box: type any NVIDIA/AMD card and a TechPowerUp-via-LLM
+   lookup auto-fires (⟳ per row re-triggers); paste-TechPowerUp-text is the
+   fallback for TPU's headless bot-wall. Each entry renders its own result card:
+   decode t/s per user is ALWAYS shown, labeled verified (measured / interpolated
+   from published anchors) or estimated (physics bandwidth ceiling, no published
+   build for that shape), colored against the target (green ≥target, amber ≥70%,
+   orange ≥40%, red below), plus aggregate, host RAM, $/user, t/s per $1k,
+   segmented memory-pool bars, engine feasibility matrix, checks & assumptions.
 
     ./restart.sh          # build + replace container (removes the old one)
     # http://127.0.0.1:8090
@@ -81,7 +84,7 @@ Three stages, top to bottom:
   so /api/gpu-lookup falls through videocardz/Wikipedia, and /api/gpu-text takes pasted
   TechPowerUp page text (UI: "paste the page text"). All extractions require a verbatim
   quote and are cached in data/gpus.json. Non-V100 GPUs: engines without published builds
-  (1Cat-vLLM, Lapilli) are marked X; bandwidth/link ceilings use the retrieved specs.
+  (1CatRT, Lapilli) are marked X; bandwidth/link ceilings use the retrieved specs.
 - Form factors per GPU (formats field in data/gpus.json; LLM prompt demands them only
   when the page states the module variant). Physics models the host uplink per SXM
   generation (SXM2=PCIe3-class 26 GB/s, SXM4=55, SXM5/6=105; OAM=host PCIe gen), and
@@ -105,5 +108,5 @@ Three stages, top to bottom:
 - ulissesflores/llm-memory-meter — layer_types cache model (full/sliding/linear)
 - JimJafar/llm-calc — HF on-disk bytes, GQA/MQA KV, layer-level offload guidance
 - Engine constants: ai/compose.yml (ARENA_PIN, conversation-cache-mib, RAM_KEEP),
-  Lapilli README serve flags, Maya README, 1Cat-vLLM RELEASE.md
+  Lapilli README serve flags, Maya README, 1CatRT RELEASE.md
 

@@ -116,12 +116,16 @@ table.recs tr.best td:first-child{border-left:3px solid var(--green)}
 
 /* GPU entries + colored results */
 .ents{display:grid;gap:.5rem;margin:.25rem 0 .8rem}
-.entshead{display:grid;grid-template-columns:minmax(140px,1.4fr) 56px 74px 82px 90px 28px minmax(150px,1.8fr);
+.entshead{display:grid;grid-template-columns:minmax(140px,1.4fr) 56px 74px 82px 90px 30px 28px minmax(150px,1.7fr);
   gap:.5rem;padding:.3rem .6rem .4rem;font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;
   color:var(--gray);border-bottom:2px solid var(--ink);font-weight:700}
-.entrow{display:grid;grid-template-columns:minmax(140px,1.4fr) 56px 74px 82px 90px 28px minmax(150px,1.8fr);
+.entrow{display:grid;grid-template-columns:minmax(140px,1.4fr) 56px 74px 82px 90px 30px 28px minmax(150px,1.7fr);
   gap:.5rem;align-items:center;border:1px solid var(--gray);padding:.5rem .6rem;border-radius:2px}
 .entrow input,.entrow select{padding:.35rem .4rem;font-size:.85rem}
+button.lk{padding:.1rem .4rem;font-size:.95rem}
+#gpuPasteBox{margin:.5rem 0}
+#gpuPasteBox .row{display:flex;gap:.5rem;margin:.5rem 0}
+#gpuPasteBox textarea{width:100%}
 .entrow input.carrier{border-color:var(--blue)}
 span.carrier{width:90px;display:inline-block}
 button.rm{padding:.1rem .5rem;font-size:1rem;color:var(--red)}

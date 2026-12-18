@@ -22,7 +22,6 @@ async function init(){
   $("cores").oninput = cpuNote;
   $("btn-add").onclick = addEntry;
   $("btn-card").onclick = fetchCard;
-  $("btn-gpu").onclick = gpuLookup;
   $("btn-gputext").onclick = gpuFromText;
   $("btn-sync").onclick = doSync;
   fillTquant();
@@ -41,7 +40,8 @@ function fillDatalist(){
 }
 function specLine(e){
   const g = S.gpus[e.gpu];
-  if(!g) return "unknown GPU — Lookup specs";
+  if(e.lk) return e.lk;
+  if(!g) return "not in catalog — press ⟳ to look up specs (TechPowerUp via LLM)";
   const fmts = (g.formats&&g.formats.length?g.formats:["PCIe"]).join("/");
   return `${g.vram_gb} GB ${g.memory_type||""} @ ${g.mem_bw_gbps} GB/s · ${g.arch||""} · ships ${fmts}${g.msrp_usd?` · MSRP $${g.msrp_usd}`:""}`;
 }
@@ -58,7 +58,7 @@ function autoName(e){
 function renderEntries(){
   $("entshead").innerHTML =
     `<span>GPU model</span><span>Cards</span><span>Format</span>` +
-    `<span>$ / card</span><span>Carrier $ (SXM/OAM)</span><span></span><span>Specs</span>`;
+    `<span>$ / card</span><span>Carrier $ (SXM/OAM)</span><span>⟳</span><span></span><span>Specs</span>`;
   $("entries").innerHTML = ENTRIES.map((e,i)=>{
     const fmts = fmtsOf(e);
     const module = e.fmt !== "PCIe";
@@ -70,6 +70,7 @@ function renderEntries(){
       ${module
         ? `<input type="number" class="carrier" value="${e.carrier ?? 140*e.cards}" min="0" step="20" data-i="${i}" data-k="carrier" title="${e.fmt} carrier board + cooling, USD">`
         : `<span class="carrier"></span>`}
+      <button class="ghost lk" data-lk="${i}" title="lookup specs from TechPowerUp (LLM)">⟳</button>
       ${ENTRIES.length>1?`<button class="ghost rm" data-rm="${i}" title="remove">×</button>`:`<span class="rm"></span>`}
       <div class="entspec mono">${specLine(e)}</div>
     </div>`;
@@ -80,12 +81,42 @@ function renderEntries(){
     el.addEventListener(ev, () => {
       ENTRIES[i][k] = (k==="price"||k==="cards"||k==="carrier") ? +el.value
                     : (k==="gpu" ? el.value.trim().toLowerCase() : el.value);
-      if(k==="gpu"||k==="fmt") renderEntries();
+      if(k==="gpu"){ ENTRIES[i].lk = null; renderEntries(); scheduleLookup(i); }
+      else if(k==="fmt") renderEntries();
       calcAll();
     });
   });
+  $("entries").querySelectorAll("[data-lk]").forEach(b =>
+    b.addEventListener("click", () => lookupEntry(+b.dataset.lk)));
   $("entries").querySelectorAll("[data-rm]").forEach(b =>
     b.addEventListener("click", () => { ENTRIES.splice(+b.dataset.rm,1); renderEntries(); calcAll(); }));
+}
+const lkTimers = {};
+function scheduleLookup(i){
+  clearTimeout(lkTimers[i]);
+  const e = ENTRIES[i];
+  if(!e || !e.gpu || S.gpus[e.gpu]) return;
+  lkTimers[i] = setTimeout(() => lookupEntry(i), 1300);
+}
+function lookupEntry(i){
+  const e = ENTRIES[i];
+  if(!e || !e.gpu) return;
+  clearTimeout(lkTimers[i]);
+  ENTRIES[i].lk = "TechPowerUp lookup (LLM extraction, ~1-2 min)…";
+  renderEntries();
+  fetch("/api/gpu-lookup",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({name:e.gpu})})
+    .then(r=>r.json()).then(j=>{
+      if(j.error){ ENTRIES[i].lk = "lookup failed: " + String(j.error).slice(0,140); }
+      else {
+        S.gpus[e.gpu] = j.gpu;
+        ENTRIES[i].lk = null;
+        if(j.gpu.msrp_usd && !e.price) e.price = j.gpu.msrp_usd;
+        fillDatalist();
+      }
+      renderEntries(); calcAll();
+    }).catch(err=>{ ENTRIES[i].lk = "lookup unreachable: " + err;
+                    renderEntries(); });
 }
 function addEntry(){
   const l = ENTRIES[ENTRIES.length-1];
@@ -237,8 +268,10 @@ function fill(sel, opts){
 }
 
 function badge(st){
-  const map = {m:"measured",e:"estimate",measured:"measured",interpolated:"interpolated",
-    extrapolated:"extrapolated",estimate:"estimate",x:"structural fail","-":"no data",flat:"flat"};
+  const map = {m:"measured · verified",measured:"measured · verified",
+    interpolated:"interpolated · verified",extrapolated:"extrapolated · verified",
+    e:"estimated · unverified",estimate:"estimated · unverified",
+    x:"structural fail","-":"no data",flat:"flat · verified"};
   const cls = {measured:"m",m:"m",estimate:"e",e:"e",interpolated:"i",flat:"i",
     extrapolated:"e",x:"x","-":"",no_data:""}[st] ?? "";
   if(!st || st==="-") return "";
@@ -247,24 +280,8 @@ function badge(st){
 
 /* ---------- GPU lookup / paste ---------- */
 
-async function gpuLookup(){
-  const name = ($("newgpu").value || "").trim();
-  if(!name) return;
-  $("gpuchip").textContent = "TechPowerUp lookup (LLM extraction, ~1-2 min)…";
-  let j;
-  try {
-    j = await (await fetch("/api/gpu-lookup",{method:"POST",
-      headers:{"Content-Type":"application/json"},body:JSON.stringify({name})})).json();
-  } catch(e){ $("gpuchip").textContent = "lookup unreachable: "+e; return; }
-  if(j.error){ $("gpuchip").textContent = "lookup failed: "+j.error
-      +" — TPU blocks headless clients; paste the page text below."; return; }
-  S.gpus[name.toLowerCase()] = j.gpu;
-  fillDatalist();
-  $("gpuchip").textContent = `added ${j.gpu.name}: ${j.gpu.vram_gb} GB @ ${j.gpu.mem_bw_gbps} GB/s (${(j.gpu.formats||["PCIe"]).join("/")}) — entry created below`;
-  addCatalogEntry(name.toLowerCase());
-}
 async function gpuFromText(){
-  const name = ($("newgpu").value || "").trim(), text = $("gputext").value;
+  const name = ($("pastename").value || "").trim(), text = $("gputext").value;
   if(!name || text.length < 200){ $("gpuchip").textContent = "Enter GPU name + paste page text first."; return; }
   $("gpuchip").textContent = "LLM extraction from pasted text…";
   let j;

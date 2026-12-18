@@ -9,7 +9,7 @@
   "4x SXM2 32"
  ],
  "engines": [
-  "1Cat-vLLM",
+  "1CatRT",
   "Lapilli",
   "Strata-V100",
   "Maya"
@@ -21,14 +21,14 @@
     "unsloth/Qwen3.8-Flash-Next-GGUF"
    ],
    "packs": {
-    "1Cat-vLLM": "NVFP4 weights ~70 GB (shard 35/card)",
+    "1CatRT": "NVFP4 weights ~70 GB (shard 35/card)",
     "Lapilli": "UD-Q4_K_XL 115 GB / UD-IQ3_XXS 87.6 GB / Tinfield-1 115 GB",
     "Strata-V100": "Swift-1.5 IQ3_S (524K YaRN lane)",
     "Maya": "cyber-frost UD-IQ2_XS 112.5 GB (serial)"
    },
    "cells": [
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 16",
      "quant": "NVFP4",
      "status": "x",
@@ -39,7 +39,7 @@
      "ram_per_user": 0.4
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 16",
      "quant": "NVFP4",
      "status": "x",
@@ -50,7 +50,7 @@
      "ram_per_user": 0.4
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 32",
      "quant": "NVFP4",
      "status": "x",
@@ -61,7 +61,7 @@
      "ram_per_user": 0.4
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 32",
      "quant": "NVFP4",
      "status": "x",
@@ -72,7 +72,7 @@
      "ram_per_user": 0.4
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 16",
      "quant": "NVFP4",
      "status": "x",
@@ -83,7 +83,7 @@
      "ram_per_user": 0.4
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 32",
      "quant": "NVFP4",
      "status": "e",
@@ -398,70 +398,70 @@
     "Lapilli": "NVFP4 159 GB (KLD 0.209)",
     "Maya": "Maya-XS 44.8 / S 79.9 / M 68.4 / L 89.5 GB (serial engine)",
     "Strata-V100": "no published V100 data",
-    "1Cat-vLLM": "model not supported"
+    "1CatRT": "model not supported"
    },
    "cells": [
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 16",
      "quant": "",
      "status": "x",
-     "reason": "Hy4 not in 1Cat coverage",
+     "reason": "Hy4 not in 1CatRT coverage",
      "ctx": 0,
      "vram": 32,
      "ram_base": 0,
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 16",
      "quant": "",
      "status": "x",
-     "reason": "Hy4 not in 1Cat coverage",
+     "reason": "Hy4 not in 1CatRT coverage",
      "ctx": 0,
      "vram": 32,
      "ram_base": 0,
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 32",
      "quant": "",
      "status": "x",
-     "reason": "Hy4 not in 1Cat coverage",
+     "reason": "Hy4 not in 1CatRT coverage",
      "ctx": 0,
      "vram": 64,
      "ram_base": 0,
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 32",
      "quant": "",
      "status": "x",
-     "reason": "Hy4 not in 1Cat coverage",
+     "reason": "Hy4 not in 1CatRT coverage",
      "ctx": 0,
      "vram": 64,
      "ram_base": 0,
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 16",
      "quant": "",
      "status": "x",
-     "reason": "Hy4 not in 1Cat coverage",
+     "reason": "Hy4 not in 1CatRT coverage",
      "ctx": 0,
      "vram": 64,
      "ram_base": 0,
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 32",
      "quant": "",
      "status": "x",
-     "reason": "Hy4 not in 1Cat coverage",
+     "reason": "Hy4 not in 1CatRT coverage",
      "ctx": 0,
      "vram": 128,
      "ram_base": 0,
@@ -718,12 +718,12 @@
    "packs": {
     "Lapilli": "Coder GSQ-RCO IQ2_XXS: pack 192 GB (Engram 110.6 GB streams from NVMe)",
     "Maya": "1214-XS 283 GB / 1017-S 340 GB (--parallel supported)",
-    "1Cat-vLLM": "IQ2_XXS on 8x V100 PP2xTP4 (outside 4-card grid)",
+    "1CatRT": "IQ2_XXS on 8x V100 PP2xTP4 (outside 4-card grid)",
     "Strata-V100": "community GSQ-RCO run, 2x32"
    },
    "cells": [
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 16",
      "quant": "",
      "status": "x",
@@ -734,7 +734,7 @@
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 16",
      "quant": "",
      "status": "x",
@@ -745,7 +745,7 @@
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 32",
      "quant": "",
      "status": "x",
@@ -756,7 +756,7 @@
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 32",
      "quant": "",
      "status": "x",
@@ -767,7 +767,7 @@
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 16",
      "quant": "",
      "status": "x",
@@ -778,7 +778,7 @@
      "ram_per_user": 0
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 32",
      "quant": "IQ2_XXS",
      "status": "x",
@@ -1060,14 +1060,14 @@
     "unsloth/Qwen4-35B-A3B-GGUF"
    ],
    "packs": {
-    "1Cat-vLLM": "NVFP4 18.1 GB weights + RAM-PLE 6 GiB",
+    "1CatRT": "NVFP4 18.1 GB weights + RAM-PLE 6 GiB",
     "Lapilli": "NVFP4 45.4 GB (GPTQ rebuild KLD 0.0703)",
     "Strata-V100": "GSQ-RCO IQ3_S GGUF",
     "Maya": "UD-IQ1_S / UD-Q4_K_XL 116.6 / FITQ 4.0bpw 30.2 GB (serial)"
    },
    "cells": [
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 16",
      "quant": "NVFP4",
      "status": "-",
@@ -1079,7 +1079,7 @@
      "src": "18.1 pack fits 1x16; no published 2x16"
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 16",
      "quant": "NVFP4",
      "status": "-",
@@ -1091,7 +1091,7 @@
      "src": "no published"
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x PCIe 32",
      "quant": "NVFP4",
      "status": "e",
@@ -1109,7 +1109,7 @@
      ]
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "2x SXM2 32",
      "quant": "NVFP4",
      "status": "m",
@@ -1127,7 +1127,7 @@
      ]
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 16",
      "quant": "NVFP4",
      "status": "-",
@@ -1139,7 +1139,7 @@
      "src": "no published"
     },
     {
-     "engine": "1Cat-vLLM",
+     "engine": "1CatRT",
      "config": "4x SXM2 32",
      "quant": "NVFP4",
      "status": "m",

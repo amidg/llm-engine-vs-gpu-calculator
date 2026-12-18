@@ -3,7 +3,7 @@
 Placement model follows llama.cpp / vram-fit conventions: KV and non-expert
 weights get VRAM first, experts fill the rest, overflow goes to the RAM tier,
 and engines with mmap expert streaming (Lapilli --mmap-experts, Maya, Strata
-pinned arena + SSD packs) can spill the tier to NVMe. 1Cat-vLLM cannot: the
+pinned arena + SSD packs) can spill the tier to NVMe. 1CatRT cannot: the
 model + KV pool must live in VRAM.
 
 RAM line items are engine-documented, not mush:
@@ -72,13 +72,13 @@ LAYOUT = {
 # offline fallback for KV only (live path derives from config.json)
 KV_GB_262K_FP16 = {"Qwen4-35B-A3B": 5.0, "Qwen3.8-Flash-Next": 6.0,
                    "Hy4-Flash": 3.4, "DeepSeek-V4.1-Flash": 12.1}
-KV_BITS = {("Qwen4-35B-A3B", "1Cat-vLLM"): 8, ("Qwen4-35B-A3B", "Lapilli"): 8,
+KV_BITS = {("Qwen4-35B-A3B", "1CatRT"): 8, ("Qwen4-35B-A3B", "Lapilli"): 8,
            ("Qwen4-35B-A3B", "Maya"): 8, ("Qwen4-35B-A3B", "Strata-V100"): 8,
            ("Hy4-Flash", "Maya"): 8, ("Qwen3.8-Flash-Next", "Strata-V100"): 8,
            # official Lapilli serve config for Flash-Next: kv int8 (fp16 KV is Coder/Hy4 only)
            ("Qwen3.8-Flash-Next", "Lapilli"): 8,
-           ("Qwen3.8-Flash-Next", "1Cat-vLLM"): 16}
-POOL_TOKENS = {("Qwen4-35B-A3B", "1Cat-vLLM", 4): 1_650_000}
+           ("Qwen3.8-Flash-Next", "1CatRT"): 16}
+POOL_TOKENS = {("Qwen4-35B-A3B", "1CatRT", 4): 1_650_000}
 BITS = [("nvfp4", 0.53), ("q4_k", 0.60), ("iq4", 0.55), ("fitq", 0.50),
         ("iq3", 0.43), ("q3_k", 0.44), ("iq2", 0.31), ("q2_", 0.31),
         ("iq1", 0.22), ("fp8", 1.0), ("q8", 1.0), ("swift", 0.42)]
@@ -125,9 +125,9 @@ def allocation_plan(model, engine, config, quant, users, kvu, w,
     kv_pool = vram - RESERVE_GB * cards
     reserve = lay.get("ram_reserve", 16)
     act = _act_gb(None)
-    if engine == "1Cat-vLLM" and model == "Qwen4-35B-A3B" and quant == "NVFP4":
+    if engine == "1CatRT" and model == "Qwen4-35B-A3B" and quant == "NVFP4":
         w = 18.1
-    if engine == "1Cat-vLLM":
+    if engine == "1CatRT":
         # no expert offload: everything on the cards
         resident_w = min(w, max(kv_pool - kv_total, 0))
         tier = 0.0
@@ -156,7 +156,7 @@ def build_pools(model, engine, config, quant, users, kvu, plan,
     act = plan["act"]
     seg = lambda label, gb, cls: {"label": label, "gb": round(gb, 2), "cls": cls}
     pools = []
-    if engine == "1Cat-vLLM":
+    if engine == "1CatRT":
         kv_host = 0.4 * users if model == "Qwen3.8-Flash-Next" else 0
         kv_cards = max(0.0, kv_total - kv_host)
         for i in range(cards):
@@ -249,7 +249,7 @@ def check(model, engine, config, quant, users, kv_bits=None,
 
     # --- hard gate: weights placement (cards + RAM tier + NVMe spill)
     if w:
-        if engine == "1Cat-vLLM":
+        if engine == "1CatRT":
             free = plan["kv_pool"] - plan["kv_total"] - 2.0 * cards
             if plan["w"] > free:
                 out["fails"].append(
@@ -287,7 +287,7 @@ def check(model, engine, config, quant, users, kv_bits=None,
     if ram_used > ram_in_gb:
         msg = (f"host RAM: engine needs {ram_used:.0f} GB > configured {ram_in_gb:.0f} GB "
                "(see pools)")
-        if engine == "1Cat-vLLM" or engine not in SPILL_ENGINES:
+        if engine == "1CatRT" or engine not in SPILL_ENGINES:
             out["fails"].append(msg)
         else:
             out["warns"].append(msg + " — overflow streams from NVMe (slow)")
@@ -338,7 +338,7 @@ def validate_value(tps, ceiling):
     return "fail"
 
 ENGINE_NOTES = {
- "1Cat-vLLM": "vLLM fork: weights + KV pool fully in VRAM (TP shards), MTP drafting, "
+ "1CatRT": "vLLM fork: weights + KV pool fully in VRAM (TP shards), MTP drafting, "
               "PLE in host RAM, KV pool token budget on the box; no expert offload.",
  "Lapilli":   "Basalt: KV sharded on cards (int8 for Flash-Next/Qwen4, fp16 for Hy4/Coder), "
               "hot experts fill VRAM, RAM tier under --ram-reserve-mib, PLE/Engram streamed "
@@ -350,7 +350,7 @@ ENGINE_NOTES = {
 }
 
 ENGINE_CPU = {          # curated: host cores the engine wants (slots are GPU-side)
-    "1Cat-vLLM": 8, "Lapilli": 12, "Strata-V100": 16, "Maya": 16,
+    "1CatRT": 8, "Lapilli": 12, "Strata-V100": 16, "Maya": 16,
 }
 
 SYSTEMS = {             # curated stage-2 presets (cores / RAM GB / NVMe GB)
@@ -377,7 +377,7 @@ def engine_gpu_ok(engine, gname):
     g = gname.lower()
     v100 = "v100" in g
     amd = bool(re.search(r"radeon|\brx\s*\d|mi\d+|instinct|7900|7800|6800", g))
-    if engine in ("Lapilli", "1Cat-vLLM"):
+    if engine in ("Lapilli", "1CatRT"):
         return v100
     if engine == "Maya":
         return not amd
@@ -461,7 +461,7 @@ def baseline(model, quant, users, ctx_k, kv_bits=16, arch=None, table=None,
 
 def engine_matrix(model, quant, config, users, ctx_k, kv_bits=None,
                   ram_in_gb=96, nvme_in_gb=1024, arch=None, table=None, gpu=None,
-                  engines=("1Cat-vLLM", "Lapilli", "Maya", "Strata-V100")):
+                  engines=("1CatRT", "Lapilli", "Maya", "Strata-V100")):
     """Feasibility overlay per engine on the SAME hardware: placement + class + ceiling."""
     rows = []
     gname = ((gpu or {}).get("name") or "V100").lower()
@@ -487,7 +487,7 @@ def engine_matrix(model, quant, config, users, ctx_k, kv_bits=None,
         notes = ENGINE_NOTES.get(eng, "")
         is_v100 = "v100" in gname
         is_amd = bool(re.search(r"radeon|\brx\s*\d|mi\d+|instinct|7900|7800|6800", gname))
-        if eng in ("Lapilli", "1Cat-vLLM") and not is_v100:
+        if eng in ("Lapilli", "1CatRT") and not is_v100:
             state, cls = f"no published builds for {gname} (V100-targeted project)", "x"
         if eng == "Maya" and is_amd:
             notes = "NVIDIA CUDA + AVX2 CPU engine; AMD = CPU mode only. " + notes

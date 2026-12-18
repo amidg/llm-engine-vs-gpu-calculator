@@ -201,7 +201,7 @@ def recommend(payload: dict):
 ENG_URLS = [
     ("Lapilli", "https://raw.githubusercontent.com/chris83-dev/lapilli-v100/main/README.md"),
     ("Maya", "https://raw.githubusercontent.com/mw00/project-maya/main/README.md"),
-    ("1Cat-vLLM", "https://raw.githubusercontent.com/1CatAI/1Cat-vLLM/main/RELEASE.md"),
+    ("1CatRT", "https://raw.githubusercontent.com/1CatAI/1CatRT/main/RELEASE.md"),
     ("Strata-V100", "https://raw.githubusercontent.com/Niko1221/Strata/main/README.md"),
 ]
 
@@ -373,9 +373,6 @@ def calc(payload: dict):
            "max_users": cell.get("max_users"), "anchors": cell.get("anchors", []),
            "quants": sorted({c["quant"] for c in app.state.cache["models"][model]["cells"]
                              if c["engine"] == engine and c["config"] == config and c.get("quant")})}
-    if cell.get("status") == "x":
-        out["verdict"] = f"IMPOSSIBLE: {out['reason']}"
-        return out
     # engine-agnostic floor + per-engine feasibility overlay (same hardware)
     tbl = table_variant(model, payload.get("table_variant",
                                            default_table_variant(model)))
@@ -390,73 +387,80 @@ def calc(payload: dict):
                                           kv_bits=kb, ram_in_gb=ram_in, nvme_in_gb=nvme_in,
                                           arch=app.state.arch.get(model), table=tbl,
                                           gpu=gpu_spec)
+    ph = physics.check(model, engine, config, out["quant"], users,
+                       ctx_k=ctx_k, ram_base_gb=cell.get("ram_base", 0),
+                       ram_in_gb=ram_in, nvme_in_gb=nvme_in,
+                       arch=app.state.arch.get(model), table=tbl, gpu=gpu_spec)
+    out["table_used"] = (f"{tbl['src']} {tbl['gb']} GB x{tbl['shards']} shards"
+                         if tbl else "pack-embedded table")
+    out["physics"] = ph
+    if cell.get("status") == "x":
+        out["verdict"] = (f"CAPACITY GATE: {out['reason']} — engine has no published "
+                          "build for this shape; number below is a physics estimate")
+        out["status"] = "estimate"
+        return out
     cell_ctx = cell.get("ctx") or cell.get("ctx_k") or 0
     if cell_ctx and ctx_k > cell_ctx:
         out["verdict"] = (f"NOT SUPPORTED: {ctx_k}K context exceeds this pack/profile "
                           f"maximum of {cell_ctx}K (start-refused).")
-        out["tps_per_user"] = 0
+        out["status"] = "estimate"
         return out
     if not out["anchors"]:
-        out["verdict"] = "No published numbers for this combination."
+        out["verdict"] = "No published numbers for this combination — showing physics estimate."
+        out["status"] = "estimate"
         return out
     mu = out["max_users"]
     if mu and users > mu:
         out["verdict"] = f"Capacity: exceeds the {mu}-user ceiling for this cell (KV/PCIe math)."
-        out["tps_per_user"] = 0
-    else:
-        t, st, alpha = interp(out["anchors"], users)
-        out["interp"], out["decay_exponent"] = st, round(alpha, 3)
-        out["formula"] = "per-user tps ~ u^-alpha between published anchors (log-log)"
-        # --- physics validation of the combination AND the produced number
-        ph = physics.check(model, engine, config, out["quant"], users,
-                           ctx_k=ctx_k, ram_base_gb=cell.get("ram_base", 0),
-                           ram_in_gb=ram_in, nvme_in_gb=nvme_in,
-                           arch=app.state.arch.get(model), table=tbl, gpu=gpu_spec)
-        out["table_used"] = (f"{tbl['src']} {tbl['gb']} GB x{tbl['shards']} shards"
-                             if tbl else "pack-embedded table")
-        out["physics"] = ph
-        if ph["fails"]:
-            out["verdict"] = "PHYSICALLY IMPOSSIBLE: " + "; ".join(ph["fails"])
-            out["tps_per_user"] = 0
-            return out
-        for a in out["anchors"]:
-            ph_a = physics.check(model, engine, config, out["quant"], a["u"],
-                                 ctx_k=ctx_k, ram_base_gb=cell.get("ram_base", 0),
-                                 ram_in_gb=ram_in, nvme_in_gb=nvme_in,
-                                 arch=app.state.arch.get(model), table=tbl,
-                                 gpu=gpu_spec)
-            v = physics.validate_value(a["tps"], ph_a["ceiling_tps_user"])
-            if v == "fail":
-                ph["warns"].append(
-                    f"published anchor {a['tps']} t/s @ {a['u']}u exceeds modelled bandwidth "
-                    f"ceiling {ph_a['ceiling_tps_user']} (at {a['u']}u) by >{physics.TOLERANCE}x — verify the source")
-        if st in ("interpolated", "extrapolated", "flat", "estimate"):
-            v = physics.validate_value(t, ph["ceiling_tps_user"])
-            if v == "fail":
-                out["tps_per_user"] = round(ph["ceiling_tps_user"], 1)
-                out["interp"] = f"capped at physical ceiling ({ph['ceiling_tps_user']} t/s)"
-                t = out["tps_per_user"]
-            elif v == "warn":
-                ph["warns"].append(
-                    f"interpolated {round(t,1)} t/s is {(t/ph['ceiling_tps_user']):.1f}x the "
-                    f"modelled ceiling {ph['ceiling_tps_user']} — within tolerance only via "
-                    "MTP/prefetch assumptions; treat as optimistic")
-        out["tps_per_user"] = round(t, 1)
-        out["tps_total"] = round(t * users, 1)
-        cap = cards * price + sxm2_extra
-        if price > 0:
-            out["box_cost"] = cap
-            out["sxm2_extra"] = sxm2_extra
-            out["tps_per_1k"] = round(t * users / (cap / 1000.0), 1)
-            best = 0
-            for u in range(1, (mu or 16) + 1):
-                tu, _, _ = interp(out["anchors"], u)
-                if tu >= 50:
-                    best = u
-                else:
-                    break
-            out["users_at_50"] = best
-            out["usd_per_user_at_50"] = round(cap / best) if best else None
+        out["status"] = "estimate"
+        return out
+    t, st, alpha = interp(out["anchors"], users)
+    out["interp"], out["decay_exponent"] = st, round(alpha, 3)
+    out["formula"] = "per-user tps ~ u^-alpha between published anchors (log-log)"
+    # --- physics validation of the produced number
+    if ph["fails"]:
+        out["verdict"] = ("PUBLISHED number, but this shape fails capacity gates: "
+                          + "; ".join(ph["fails"]) + " — treated as estimate")
+        out["status"] = "estimate"
+        return out
+    for a in out["anchors"]:
+        ph_a = physics.check(model, engine, config, out["quant"], a["u"],
+                             ctx_k=ctx_k, ram_base_gb=cell.get("ram_base", 0),
+                             ram_in_gb=ram_in, nvme_in_gb=nvme_in,
+                             arch=app.state.arch.get(model), table=tbl,
+                             gpu=gpu_spec)
+        v = physics.validate_value(a["tps"], ph_a["ceiling_tps_user"])
+        if v == "fail":
+            ph["warns"].append(
+                f"published anchor {a['tps']} t/s @ {a['u']}u exceeds modelled bandwidth "
+                f"ceiling {ph_a['ceiling_tps_user']} (at {a['u']}u) by >{physics.TOLERANCE}x — verify the source")
+    if st in ("interpolated", "extrapolated", "flat", "estimate"):
+        v = physics.validate_value(t, ph["ceiling_tps_user"])
+        if v == "fail":
+            out["tps_per_user"] = round(ph["ceiling_tps_user"], 1)
+            out["interp"] = f"capped at physical ceiling ({ph['ceiling_tps_user']} t/s)"
+            t = out["tps_per_user"]
+        elif v == "warn":
+            ph["warns"].append(
+                f"interpolated {round(t,1)} t/s is {(t/ph['ceiling_tps_user']):.1f}x the "
+                f"modelled ceiling {ph['ceiling_tps_user']} — within tolerance only via "
+                "MTP/prefetch assumptions; treat as optimistic")
+    out["tps_per_user"] = round(t, 1)
+    out["tps_total"] = round(t * users, 1)
+    cap = cards * price + sxm2_extra
+    if price > 0:
+        out["box_cost"] = cap
+        out["sxm2_extra"] = sxm2_extra
+        out["tps_per_1k"] = round(t * users / (cap / 1000.0), 1)
+        best = 0
+        for u in range(1, (mu or 16) + 1):
+            tu, _, _ = interp(out["anchors"], u)
+            if tu >= 50:
+                best = u
+            else:
+                break
+        out["users_at_50"] = best
+        out["usd_per_user_at_50"] = round(cap / best) if best else None
     return out
 
 @app.get("/api/rows")
@@ -470,7 +474,7 @@ SYNC_PROMPT = """You are extracting V100 benchmark data from an inference-engine
 Return ONLY a JSON array (no prose, no code fences). One object per benchmark row that
 involves NVIDIA V100 GPUs (16 or 32 GB, PCIe or SXM2/NVLink) for these model families:
 Qwen3.8-Flash-Next, Hy4-Flash, DeepSeek-V4.1-Flash (incl. 1017/1214/Coder/GSQ-RCO), Qwen4-35B-A3B.
-Fields: model (one of the four names), engine (one of: 1Cat-vLLM, Lapilli, Strata-V100, Maya),
+Fields: model (one of the four names), engine (one of: 1CatRT, Lapilli, Strata-V100, Maya),
 quant (e.g. NVFP4, UD-Q4_K_XL, IQ3_XXS, Maya-XS, GSQ-RCO IQ3_S), gpus (int),
 gbm (16|32), interconnect ("PCIe"|"NVLink"), users (streams; solo=1),
 tps (tokens/s PER USER from the WRITING/GENERATION speed column — NEVER the
