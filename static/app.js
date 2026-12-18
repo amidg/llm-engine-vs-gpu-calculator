@@ -53,18 +53,16 @@ function fmtsOf(e){
 }
 function autoName(e){
   const g = S.gpus[e.gpu];
-  return `${g ? g.name : e.gpu} ×${e.cards} ${e.fmt}`;
+  return `${g ? g.name : e.gpu} · ${e.cards}× ${e.fmt}`;
 }
 function renderEntries(){
   $("entshead").innerHTML =
-    `<span>Title</span><span>GPU model</span><span>Cards</span><span>Format</span>` +
+    `<span>GPU model</span><span>Cards</span><span>Format</span>` +
     `<span>$ / card</span><span>Carrier $ (SXM/OAM)</span><span></span><span>Specs</span>`;
   $("entries").innerHTML = ENTRIES.map((e,i)=>{
     const fmts = fmtsOf(e);
     const module = e.fmt !== "PCIe";
-    if(e.name == null) e.name = autoName(e);
     return `<div class="entrow">
-      <input class="entname" value="${e.name}" data-i="${i}" data-k="name" placeholder="Rig title">
       <input list="gpulist" value="${e.gpu}" data-i="${i}" data-k="gpu" placeholder="GPU model">
       <select data-i="${i}" data-k="cards">${[1,2,4,8].map(n=>`<option ${n===e.cards?"selected":""}>${n}</option>`).join("")}</select>
       <select data-i="${i}" data-k="fmt">${fmts.map(f=>`<option ${f===e.fmt?"selected":""}>${f}</option>`).join("")}</select>
@@ -82,15 +80,13 @@ function renderEntries(){
     el.addEventListener(ev, () => {
       ENTRIES[i][k] = (k==="price"||k==="cards"||k==="carrier") ? +el.value
                     : (k==="gpu" ? el.value.trim().toLowerCase() : el.value);
-      if(k==="gpu"||k==="fmt"){ if(ENTRIES[i].name===autoNameOld[i]) ENTRIES[i].name = autoName(ENTRIES[i]); renderEntries(); }
+      if(k==="gpu"||k==="fmt") renderEntries();
       calcAll();
     });
   });
   $("entries").querySelectorAll("[data-rm]").forEach(b =>
     b.addEventListener("click", () => { ENTRIES.splice(+b.dataset.rm,1); renderEntries(); calcAll(); }));
-  autoNameOld = ENTRIES.map(autoName);
 }
-let autoNameOld = [];
 function addEntry(){
   const l = ENTRIES[ENTRIES.length-1];
   ENTRIES.push({gpu:l.gpu, cards:l.cards, fmt:l.fmt, price:l.price, carrier:l.carrier});
@@ -172,7 +168,7 @@ function renderEnt(i,r){
     return `<div class="mx-baseline mono"><b>Architecture floor:</b> weights ${b.weights_gb} GB · KV ${b.kv_gb_user} GB/user @${r.ctx_k}K = ${b.kv_gb_total} GB · table ${b.table_gb} GB · pools VRAM ${b.pools.vram} + RAM ${b.pools.ram} + NVMe ${b.pools.nvme} GB → ${f.all_vram?"fits fully in VRAM":f.vram_ram?"needs RAM tier":f.vram_ram_ssd?"needs SSD streaming":"EXCEEDS ALL POOLS"}</div>`;
   })() : "";
   el.innerHTML = `
-    <h3>${e.name || autoName(e)} — ${e.cards}× ${e.fmt} · ${e.gpu} ${badge(badgeKind)}
+    <h3>${autoName(e)} ${badge(badgeKind)}
         <span class="sub2">${r.quant||"—"}</span></h3>
     <div class="stats">
       <div class="stat"><div class="big mono ${cls}">${fmt(v)}</div>
