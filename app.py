@@ -198,6 +198,61 @@ def recommend(payload: dict):
                              top=int(payload.get("top") or 10))
     return {"rows": rows, "cpu_req": physics.ENGINE_CPU.get(engine)}
 
+@app.post("/api/result-matrix")
+def result_matrix(payload: dict):
+    """Engine/quant options for each GPU entry, independent of stage-1 engine choice."""
+    model = payload.get("model")
+    if not model or model not in app.state.cache["models"]:
+        return JSONResponse({"error": "unknown model"}, 400)
+    users = int(payload.get("users") or 1)
+    ctx_k = int(payload.get("ctx_k") or 262)
+    ram_in = float(payload.get("ram_gb") or 96)
+    nvme_in = float(payload.get("nvme_gb") or 1024)
+    tbl = table_variant(model, payload.get("table_variant",
+                                           default_table_variant(model)))
+    gpus = load_gpus()
+    quants = sorted(set(physics.LAYOUT.get(model, {}))
+                    | {c.get("quant") for c in app.state.cache["models"][model]["cells"]
+                       if c.get("quant")})
+    out = []
+    for entry in payload.get("gpus") or []:
+        spec = gpus.get((entry.get("gpu") or "").lower())
+        if not spec:
+            out.append({"gpu": entry.get("gpu"), "rows": []})
+            continue
+        n = int(entry.get("cards") or 1)
+        fmt = entry.get("fmt") or "PCIe"
+        config = f"{n}x {fmt} {spec['vram_gb']}"
+        rows = []
+        for quant in quants:
+            for eng in ENGINES:
+                ph = physics.check(model, eng, config, quant, users, ctx_k=ctx_k,
+                                   ram_in_gb=ram_in, nvme_in_gb=nvme_in,
+                                   arch=app.state.arch.get(model), table=tbl, gpu=spec)
+                cell = find_cell(model, eng, config, quant)
+                tps, verified, src = None, False, ""
+                if cell and cell.get("anchors"):
+                    tps, st, _ = interp(cell["anchors"], users)
+                    verified, src = True, cell.get("src", "")
+                else:
+                    tps = ph.get("ceiling_tps_user")
+                rows.append({"quant": quant, "engine": eng,
+                             "tps": round(tps, 1) if tps is not None else None,
+                             "verified": verified, "src": src,
+                             "supported": physics.engine_gpu_ok(eng, entry["gpu"]),
+                             "feasible": not ph.get("fails"),
+                             "fails": ph.get("fails", [])[:1],
+                             "placement": (f"{ph['plan']['resident_w']:.0f} VRAM + "
+                                           f"{ph['plan']['tier']:.0f} RAM + "
+                                           f"{ph['plan']['spill']:.0f} SSD"
+                                           if ph.get("plan") else ""),
+                             "ceiling": ph.get("ceiling_tps_user")})
+        rows.sort(key=lambda r: (not r["supported"], not r["feasible"], not r["verified"],
+                                 -(r["tps"] or 0)))
+        out.append({"gpu": spec.get("name", entry["gpu"]), "key": entry["gpu"],
+                    "config": config, "rows": rows})
+    return {"model": model, "quants": quants, "entries": out}
+
 ENG_URLS = [
     ("Lapilli", "https://raw.githubusercontent.com/chris83-dev/lapilli-v100/main/README.md"),
     ("Maya", "https://raw.githubusercontent.com/mw00/project-maya/main/README.md"),

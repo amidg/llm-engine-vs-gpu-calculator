@@ -3,8 +3,10 @@
 LLM inference speed/RAM/$ calculator for NVIDIA and AMD GPUs (V100 presets + any GPU via
 TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store.
 
-Three stages, top to bottom:
-1. Model & requirements — model, engine, quant, users, context, minimum decode t/s.
+Four stages, top to bottom:
+1. Model & requirements — model (text field: curated key or HF repo), n-gram table,
+   users (text field, any count), context, minimum decode t/s. No engine/quant choice
+   here: the model card is independent of engines.
 2. Host system — CPU cores, RAM, NVMe inputs (no presets); per-engine core note.
 3. GPUs — add GPU entries with the + button (model / cards / format / price, ×
    removes; SXM/OAM rows expose an editable carrier+cooling cost). The GPU model
@@ -16,6 +18,10 @@ Three stages, top to bottom:
    build for that shape), colored against the target (green ≥target, amber ≥70%,
    orange ≥40%, red below), plus aggregate, host RAM, $/user, t/s per $1k,
    segmented memory-pool bars, engine feasibility matrix, checks & assumptions.
+4. Result — /api/result-matrix: per GPU entry, every available quant × every engine
+   with expected t/s (verified from published anchors or estimated from physics),
+   placement and support note; click a row to select that quant/engine for the
+   entry's detailed result.
 
     ./restart.sh          # build + replace container (removes the old one)
     # http://127.0.0.1:8090

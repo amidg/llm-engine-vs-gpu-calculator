@@ -140,5 +140,20 @@ article.ent .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130
 .big.mid{color:#b45309}
 .big.low{color:#e11d48}
 .big.bad2{color:#fff;background:var(--red);border-radius:2px}
+.mono.good{color:var(--green);font-weight:700}
+.mono.mid{color:#b45309;font-weight:700}
+.mono.low{color:#e11d48;font-weight:700}
+.mono.bad2{color:#fff;background:var(--red)}
+table.rmatrix td.note{color:var(--green)}
 .controls.addgpu{margin-top:.6rem;border-top:1px dashed var(--gray);padding-top:.7rem}
 @media(max-width:768px){.entrow{grid-template-columns:1fr 1fr 1fr}.entshead{display:none}}
+
+/* stage 4 result matrix */
+table.rmatrix{width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:.4rem}
+table.rmatrix th{font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--gray);
+  text-align:left;padding:.3rem .4rem;border-bottom:2px solid var(--ink)}
+table.rmatrix td{padding:.32rem .4rem;border-bottom:1px solid #e5e5e5}
+table.rmatrix tr{cursor:pointer}
+table.rmatrix tr:hover{background:#f3f4f6}
+table.rmatrix tr.sel{background:#ecfdf5}
+table.rmatrix tr.fail td:last-child{color:var(--red)}

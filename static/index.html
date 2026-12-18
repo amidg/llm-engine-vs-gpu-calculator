@@ -24,25 +24,18 @@
   <section class="stage">
     <h2><span class="step">1</span> Model &amp; requirements</h2>
     <div class="controls">
-      <div class="field">
-        <label>Model</label>
-        <select id="model"></select>
-      </div>
-      <div class="field">
-        <label>Engine</label>
-        <select id="engine"></select>
-      </div>
-      <div class="field">
-        <label>Quant / pack</label>
-        <select id="quant"></select>
+      <div class="field wide">
+        <label>Model (curated key or Hugging Face repo)</label>
+        <input id="model" list="modellist" value="Qwen4-35B-A3B" placeholder="Qwen4-35B-A3B">
+        <datalist id="modellist"></datalist>
       </div>
       <div class="field">
         <label>n-gram/PLE table</label>
         <select id="tquant"></select>
       </div>
       <div class="field">
-        <label>Parallel users <span id="u-val" class="mono">1</span></label>
-        <input type="range" id="users" min="1" max="16" value="1">
+        <label>Parallel users</label>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" id="users" value="1">
       </div>
       <div class="field">
         <label>Context per session</label>
@@ -105,6 +98,11 @@
     </details>
     <div id="legend" class="legend"></div>
     <div id="gpuResults"></div>
+  </section>
+
+  <section class="stage">
+    <h2><span class="step">4</span> Result <span class="sub2">available quants · usable engines · expected speed</span></h2>
+    <div id="resultMatrix"></div>
   </section>
 
   <section id="syncbox" class="syncbox"></section>

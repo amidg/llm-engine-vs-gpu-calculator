@@ -7,30 +7,38 @@ let ENTRIES = [{gpu:"tesla v100 32gb", cards:2, fmt:"PCIe", price:900}];
 async function init(){
   S = await (await fetch("/api/state")).json();
   $("updated").textContent = "updated " + S.updated;
-  fill($("model"), Object.keys(S.models));
-  fill($("engine"), S.engines);
+  fill($("modellist"), Object.keys(S.models));
   fillDatalist();
-  $("model").onchange = () => { fillTquant(); fillQuant(); calcAll(); };
-  $("engine").onchange = () => { fillQuant(); cpuNote(); calcAll(); };
-  $("quant").onchange = calcAll;
-  $("tquant").onchange = calcAll;
-  $("ctx").onchange = calcAll;
-  $("mints").oninput = calcAll;
-  $("users").oninput = () => { $("u-val").textContent = $("users").value; calcAll(); };
-  $("ramgb").oninput = () => { cpuNote(); calcAll(); };
-  $("nvmegb").oninput = calcAll;
+  $("model").oninput = () => { fillTquant(); calcAll(); requestMatrix(); };
+  $("tquant").onchange = () => { calcAll(); requestMatrix(); };
+  $("ctx").onchange = () => { calcAll(); requestMatrix(); };
+  $("mints").oninput = () => { calcAll(); requestMatrix(); };
+  $("users").oninput = () => { calcAll(); requestMatrix(); };
+  $("ramgb").oninput = () => { cpuNote(); calcAll(); requestMatrix(); };
+  $("nvmegb").oninput = () => { calcAll(); requestMatrix(); };
   $("cores").oninput = cpuNote;
   $("btn-add").onclick = addEntry;
   $("btn-card").onclick = fetchCard;
   $("btn-gputext").onclick = gpuFromText;
   $("btn-sync").onclick = doSync;
   fillTquant();
-  fillQuant();
+  ENTRIES.forEach(e => { if(!e.engine) e.engine = "Strata-V100"; });
   cpuNote();
   $("legend").innerHTML = Object.entries(SEG).map(([k,l]) =>
     `<span class="chip"><i class="sw seg-${k}"></i>${l}</span>`).join("");
   renderEntries();
   calcAll();
+  requestMatrix();
+}
+
+function modelName(){
+  const raw = $("model").value.trim(), keys = Object.keys(S.models);
+  if(keys.includes(raw)) return raw;
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const n = norm(raw);
+  return keys.find(k => norm(k) === n)
+      || keys.find(k => n.includes(norm(k)))
+      || keys[0];
 }
 
 /* ---------- stage 3: GPU entries ---------- */
@@ -64,7 +72,7 @@ function renderEntries(){
     const module = e.fmt !== "PCIe";
     return `<div class="entrow">
       <input list="gpulist" value="${e.gpu}" data-i="${i}" data-k="gpu" placeholder="GPU model">
-      <input type="number" min="1" max="64" step="1" value="${e.cards}" data-i="${i}" data-k="cards" title="number of GPUs">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" value="${e.cards}" data-i="${i}" data-k="cards" title="number of GPUs (any integer, 1-64)">
       <select data-i="${i}" data-k="fmt">${fmts.map(f=>`<option ${f===e.fmt?"selected":""}>${f}</option>`).join("")}</select>
       <input type="number" value="${e.price}" min="0" step="10" data-i="${i}" data-k="price" title="$ per card">
       ${module
@@ -79,7 +87,8 @@ function renderEntries(){
     const i = +el.dataset.i, k = el.dataset.k;
     const ev = el.tagName==="SELECT" ? "change" : "input";
     el.addEventListener(ev, () => {
-      ENTRIES[i][k] = (k==="price"||k==="cards"||k==="carrier") ? +el.value
+      ENTRIES[i][k] = k==="cards" ? Math.max(1, Math.min(64, parseInt(el.value,10)||1))
+                    : (k==="price"||k==="carrier") ? +el.value
                     : (k==="gpu" ? el.value.trim().toLowerCase() : el.value);
       if(k==="gpu"){ ENTRIES[i].lk = null; renderEntries(); scheduleLookup(i); }
       else if(k==="fmt") renderEntries();
@@ -139,9 +148,9 @@ function addCatalogEntry(key){
 function calcEntry(e){
   const g = S.gpus[e.gpu];
   const vram = g ? g.vram_gb : 32;
-  const payload = {model:$("model").value, config:`${e.cards}x ${e.fmt} ${vram}`,
-    gpu_name:e.gpu, engine:$("engine").value, quant:$("quant").value||null,
-    users:+$("users").value, gpu_price:e.price||0, ctx_k:+$("ctx").value,
+  const payload = {model:modelName(), config:`${e.cards}x ${e.fmt} ${vram}`,
+    gpu_name:e.gpu, engine:e.engine||"Strata-V100", quant:e.quant||null,
+    users:+$("users").value||1, gpu_price:e.price||0, ctx_k:+$("ctx").value,
     ram_gb:+$("ramgb").value, nvme_gb:+$("nvmegb").value,
     sxm2_extra: e.fmt!=="PCIe" ? (e.carrier != null ? e.carrier : 140*e.cards) : 0,
     table_variant:$("tquant").value};
@@ -162,6 +171,62 @@ function clsFor(v, target){
   return r>=1 ? "good" : r>=0.7 ? "mid" : r>=0.4 ? "low" : "bad2";
 }
 
+let MATRIX = null;
+async function requestMatrix(){
+  const payload = {model:modelName(), users:+$("users").value||1,
+    ctx_k:+$("ctx").value, ram_gb:+$("ramgb").value, nvme_gb:+$("nvmegb").value,
+    table_variant:$("tquant").value,
+    gpus:ENTRIES.map(e=>({gpu:e.gpu, cards:e.cards, fmt:e.fmt}))};
+  let d;
+  try {
+    d = await (await fetch("/api/result-matrix",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})).json();
+  } catch(err){ $("resultMatrix").textContent="matrix unreachable: "+err; return; }
+  if(d.error){ $("resultMatrix").textContent=d.error; return; }
+  MATRIX = d;
+  let changed = false;
+  d.entries.forEach((ent,i)=>{
+    const e = ENTRIES[i];
+    if(!e || !ent.rows.length) return;
+    if(!e.quant || !e.engine || !ent.rows.some(r=>r.quant===e.quant&&r.engine===e.engine)){
+      const best = ent.rows[0];
+      e.quant = best.quant; e.engine = best.engine;
+      changed = true;
+    }
+  });
+  if(changed){ calcAll(); }
+  renderMatrix();
+}
+function renderMatrix(){
+  if(!MATRIX) return;
+  const target = +$("mints").value || 50;
+  $("resultMatrix").innerHTML = MATRIX.entries.map((ent,i)=>{
+    const e = ENTRIES[i] || {};
+    const rows = ent.rows.slice(0,24).map(r=>{
+      const sel = r.quant===e.quant && r.engine===e.engine;
+      const note = !r.supported ? "no published build for this GPU"
+                 : (r.fails && r.fails.length ? r.fails[0].slice(0,60) : "✓ fits");
+      return `<tr data-i="${i}" data-q="${r.quant}" data-e="${r.engine}"
+                  class="${sel?'sel':''}${!r.supported||!r.feasible?' fail':''}">
+        <td class="mono">${r.quant}</td><td>${r.engine}</td>
+        <td class="mono ${clsFor(r.tps,target)}">${fmt(r.tps)}</td>
+        <td>${r.verified?'<span class="badge m">verified</span>':'<span class="badge e">estimated</span>'}</td>
+        <td class="mono">${r.placement||"—"}</td>
+        <td class="mono">${note}</td></tr>`;
+    }).join("");
+    return `<article class="ent"><h3>${ent.gpu} · ${ent.config}</h3>
+      <table class="rmatrix"><tr class="h"><th>quant</th><th>engine</th>
+        <th>t/s per user</th><th>status</th><th>placement (GB)</th><th>note</th></tr>
+        ${rows||"<tr><td colspan=6>no specs</td></tr>"}</table></article>`;
+  }).join("");
+  $("resultMatrix").querySelectorAll("tr[data-i]").forEach(tr =>
+    tr.onclick = () => {
+      const i = +tr.dataset.i;
+      ENTRIES[i].quant = tr.dataset.q; ENTRIES[i].engine = tr.dataset.e;
+      renderMatrix(); calcAll();
+    });
+}
+
 function renderEnt(i,r){
   const el = $("ent"+i);
   const e = ENTRIES[i];
@@ -173,7 +238,7 @@ function renderEnt(i,r){
   const est = meas == null && ceil != null;
   const cls = clsFor(v, target);
   const badgeKind = r.interp || (est ? "estimate" : r.status);
-  const packs = (S.models[$("model").value].packs||{})[r.engine] || "";
+  const packs = (S.models[modelName()].packs||{})[r.engine] || "";
   const ph = r.physics;
   const poolHtml = (ph && ph.pools) ?
     (ph.kv_derivation ? `<div class="poolrow"><div class="poolname">KV derived</div><div class="poolparts" style="grid-area:bar;grid-row:1">${ph.kv_derivation}</div></div>` : "") +
@@ -199,8 +264,8 @@ function renderEnt(i,r){
     return `<div class="mx-baseline mono"><b>Architecture floor:</b> weights ${b.weights_gb} GB · KV ${b.kv_gb_user} GB/user @${r.ctx_k}K = ${b.kv_gb_total} GB · table ${b.table_gb} GB · pools VRAM ${b.pools.vram} + RAM ${b.pools.ram} + NVMe ${b.pools.nvme} GB → ${f.all_vram?"fits fully in VRAM":f.vram_ram?"needs RAM tier":f.vram_ram_ssd?"needs SSD streaming":"EXCEEDS ALL POOLS"}</div>`;
   })() : "";
   el.innerHTML = `
-    <h3>${autoName(e)} ${badge(badgeKind)}
-        <span class="sub2">${r.quant||"—"}</span></h3>
+    <h3>${autoName(e)} · ${e.engine||"—"} / ${e.quant||"—"} ${badge(badgeKind)}
+        <span class="sub2">${r.quant||""}</span></h3>
     <div class="stats">
       <div class="stat"><div class="big mono ${cls}">${fmt(v)}</div>
         <div class="lbl">decode t/s per user${est?" (est. ceiling)":""}</div></div>
@@ -230,11 +295,12 @@ const SEG = {w:"weights",kv:"KV cache",mtp:"MTP/graphs",act:"activations",
              ple:"PLE in RAM",table:"streamed table",spill:"NVMe spill"};
 
 function cpuNote(){
-  const req = (S.cpu_req||{})[$("engine").value];
+  const eng = ENTRIES[0] && ENTRIES[0].engine ? ENTRIES[0].engine : "Strata-V100";
+  const req = (S.cpu_req||{})[eng];
   const c = +$("cores").value;
   $("cpunote").textContent = req
-    ? (c < req ? `⚠ ${$("engine").value} wants ≥${req} cores (tokenization / n-gram / mmap I/O) — ${c} cores will bottleneck decode`
-               : `✓ ${c} cores ≥ ${req} required by ${$("engine").value}`)
+    ? (c < req ? `⚠ ${eng} wants ≥${req} cores (tokenization / n-gram / mmap I/O) — ${c} cores will bottleneck decode`
+               : `✓ ${c} cores ≥ ${req} required by ${eng}`)
     : "";
 }
 
@@ -342,7 +408,7 @@ async function doSync(){
       `<div class="cand">${r.origin.padEnd(4)} ${r.model} · ${r.engine} · ${r.quant} · ${r.gpus}x${r.gbm} ${r.interconnect} · ${r.users}u · ${r.tps} t/s · ${r.ctx_k}K · ${r.measured?"measured":"est"}</div>`).join("");
   };
   S = await (await fetch("/api/state")).json();
-  fillQuant(); renderEntries(); calcAll();
+  fillDatalist(); fillTquant(); renderEntries(); calcAll(); requestMatrix();
 }
 
 init();
