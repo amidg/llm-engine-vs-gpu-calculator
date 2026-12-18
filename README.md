@@ -5,12 +5,14 @@ TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store
 
 Three stages, top to bottom:
 1. Model & requirements — model, engine, quant, users, context, minimum decode t/s.
-2. Host system — curated presets (laptop / desktop / 2x V100 VFIO VM / 4-slot SXM server)
-   filling CPU cores, RAM, NVMe; per-engine core requirement note (curated dict).
-3. GPU recommendation — /api/recommend ranks every catalog GPU x card count x format
-   through the physics gates + bandwidth ceiling: feasible first, meets-target first,
-   then cheapest (curated price table + SXM/OAM carrier per card); minimum viable at
-   top; click a row to apply it and see full results, memory pools, engine matrix.
+2. Host system — CPU cores, RAM, NVMe inputs (no presets); per-engine core note.
+3. GPUs — add GPU entries with the + button (model / cards / format / price, ×
+   removes); TechPowerUp LLM lookup + paste-text adds GPUs outside the catalog.
+   Each entry renders its own result card: decode t/s per user colored against the
+   target (green ≥target, amber ≥70%, orange ≥40%, red below; measured value if
+   published anchors exist, otherwise the physics ceiling labeled "est. ceiling"),
+   aggregate, host RAM, $/user, t/s per $1k, segmented memory-pool bars, engine
+   feasibility matrix, checks & assumptions.
 
     ./restart.sh          # build + replace container (removes the old one)
     # http://127.0.0.1:8090

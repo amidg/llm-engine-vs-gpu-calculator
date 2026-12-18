@@ -59,10 +59,6 @@
         <label>Minimum decode t/s per user</label>
         <input type="number" id="mints" value="50" min="1" step="5">
       </div>
-      <div class="field" id="cfgField" style="display:none">
-        <label>GPU configuration</label>
-        <select id="config"></select>
-      </div>
       <div class="field wide hf">
         <label>Hugging Face model card (live lookup)</label>
         <div class="row">
@@ -77,10 +73,6 @@
   <section class="stage">
     <h2><span class="step">2</span> Host system</h2>
     <div class="controls">
-      <div class="field wide">
-        <label>Pre-set</label>
-        <select id="sys"></select>
-      </div>
       <div class="field">
         <label>CPU cores</label>
         <input type="number" id="cores" value="32" min="2" step="2">
@@ -98,33 +90,17 @@
   </section>
 
   <section class="stage">
-    <h2><span class="step">3</span> GPU recommendation <span class="sub2">cheapest viable first</span></h2>
-    <table class="recs" id="recs"></table>
-    <div class="controls">
+    <h2><span class="step">3</span> GPUs <button class="ghost add" id="btn-add">+ Add GPU</button></h2>
+    <div class="ents" id="entries"></div>
+    <div class="controls addgpu">
       <div class="field">
-        <label>GPU model (default: Tesla V100; TechPowerUp via LLM)</label>
-        <input id="gpuname" list="gpulist" placeholder="V100 preset, or type: RTX 5070 Ti">
+        <label>Add a GPU outside the catalog (TechPowerUp via LLM)</label>
+        <input id="newgpu" list="gpulist" placeholder="e.g. RTX 4090, Radeon RX 7600 XT">
         <datalist id="gpulist"></datalist>
       </div>
       <div class="field">
         <label>&nbsp;</label>
         <button class="ghost" id="btn-gpu">Lookup specs</button>
-      </div>
-      <div class="field" id="cardsBox">
-        <label>Cards</label>
-        <select id="ncards"><option>1</option><option selected>2</option><option>4</option><option>8</option></select>
-      </div>
-      <div class="field" id="fmtBox">
-        <label>Format (PCIe unless the GPU ships SXM/OAM)</label>
-        <select id="fmt"></select>
-      </div>
-      <div class="field">
-        <label>GPU price (each, USD)</label>
-        <input type="number" id="price" value="900" min="0" step="10">
-      </div>
-      <div class="field" id="sxm2box" style="display:none">
-        <label>SXM/OAM carrier board + cooling (USD)</label>
-        <input type="number" id="sxm2extra" value="560" min="0" step="20">
       </div>
       <div class="field wide" id="gpuchip"></div>
       <details class="field wide" id="gpuPasteBox">
@@ -133,34 +109,8 @@
         <button class="ghost" id="btn-gputext">Extract specs from pasted text (LLM)</button>
       </details>
     </div>
-  </section>
-
-  <section class="packline" id="packline"></section>
-
-  <section class="results" id="results">
-    <div class="stat"><div class="big mono" id="r-tps">—</div><div class="lbl">decode t/s per user</div></div>
-    <div class="stat"><div class="big mono" id="r-total">—</div><div class="lbl">aggregate t/s</div></div>
-    <div class="stat"><div class="big mono" id="r-ram">—</div><div class="lbl">host RAM GB (at N users)</div></div>
-    <div class="stat"><div class="big mono" id="r-dollar">—</div><div class="lbl">t/s per $1,000 GPU</div></div>
-    <div class="stat"><div class="big mono" id="r-pu50">—</div><div class="lbl">$ per user @ ≥50 t/s</div></div>
-  </section>
-
-  <section id="pools" class="pools">
     <div id="legend" class="legend"></div>
-  </section>
-
-  <section id="matrix" class="matrix"></section>
-
-  <section class="detail">
-    <div id="verdict" class="verdict"></div>
-    <div class="meta">
-      <span id="m-quant"></span><span id="m-ctx"></span><span id="m-vram"></span>
-      <span id="m-maxu"></span><span id="m-interp"></span><span id="m-ceiling"></span>
-    </div>
-    <div id="physics" class="physics mono"></div>
-    <div id="anchors" class="anchors mono"></div>
-    <details><summary>Source &amp; method</summary><p id="src"></p>
-    <p class="formula" id="formula"></p></details>
+    <div id="gpuResults"></div>
   </section>
 
   <section id="syncbox" class="syncbox"></section>

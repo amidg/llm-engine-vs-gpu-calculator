@@ -113,3 +113,23 @@ table.recs tr.best{background:#ecfdf5}
 table.recs tr.best td:first-child{border-left:3px solid var(--green)}
 .badge.ok{background:var(--green);color:#fff}
 .badge.x{background:#6b7280;color:#fff}
+
+/* GPU entries + colored results */
+.ents{display:grid;gap:.5rem;margin:.4rem 0 .8rem}
+.entrow{display:grid;grid-template-columns:minmax(170px,1.6fr) 64px 84px 92px 30px minmax(180px,2fr);
+  gap:.5rem;align-items:center;border:1px solid var(--gray);padding:.5rem .6rem;border-radius:2px}
+.entrow input,.entrow select{padding:.35rem .4rem;font-size:.85rem}
+button.rm{padding:.1rem .5rem;font-size:1rem;color:var(--red)}
+button.add{font-size:.78rem;padding:.2rem .6rem;margin-left:.6rem}
+span.rm{width:30px;display:inline-block}
+.entspec{font-size:.72rem;color:var(--gray)}
+article.ent{border:2px solid var(--ink);border-radius:2px;padding:.9rem 1rem;margin-top:1rem}
+article.ent h3{font-size:.95rem;margin-bottom:.6rem}
+article.ent .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:1px;background:var(--ink);border:1px solid var(--ink);margin-bottom:.6rem}
+.big.good{color:var(--green)}
+.big.mid{color:#b45309}
+.big.low{color:#e11d48}
+.big.bad2{color:#fff;background:var(--red);border-radius:2px}
+.controls.addgpu{margin-top:.6rem;border-top:1px dashed var(--gray);padding-top:.7rem}
+@media(max-width:768px){.entrow{grid-template-columns:1fr 1fr 1fr;grid-auto-rows:auto}}
