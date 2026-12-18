@@ -81,8 +81,9 @@ Three stages, top to bottom:
   Full image refs required (rootless short-name mode).
 - Structural-X rules (e.g. 1Cat TP shards > 16/32 GB per card) live in data/benchmarks.json.
 - GPU specs: TechPowerUp serves a JS bot-wall (403) to plain HTTP and to datacenter IPs,
-  so /api/gpu-lookup falls through videocardz/Wikipedia, and /api/gpu-text takes pasted
-  TechPowerUp page text (UI: "paste the page text"). All extractions require a verbatim
+  so /api/gpu-lookup resolves the TPU slug via DDG (Jina reader proxy when the local IP
+  is blocked), falls through videocardz/Wikipedia spec tables (also via Jina), and
+  /api/gpu-text takes pasted TechPowerUp page text. All extractions require a verbatim
   quote and are cached in data/gpus.json. Non-V100 GPUs: engines without published builds
   (1CatRT, Lapilli) are marked X; bandwidth/link ceilings use the retrieved specs.
 - Form factors per GPU (formats field in data/gpus.json; LLM prompt demands them only

@@ -32,8 +32,20 @@ Use ONLY the page text. If a field is not derivable, use null. Pages follow:
 
 """
 
+def _jina(client, url):
+    """reader proxy: our datacenter IP is bot-walled on TPU/DDG/Wikipedia,
+    Jina's fetcher is not. Returns plain markdown or None."""
+    try:
+        r = client.get("https://r.jina.ai/" + url, timeout=50, follow_redirects=True)
+        t = r.text
+        if r.status_code == 200 and len(t) > 500 and "Permission denied" not in t:
+            return t
+    except Exception:
+        pass
+    return None
+
 def _ddg(client, query):
-    """headless-safe search: ddg html -> ddg lite -> searx instances -> bing.
+    """headless-safe search: ddg html -> ddg lite -> jina(ddg) -> searx -> bing.
     SearXNG wraps results in /redirect?url= links, so decode those too."""
     urls = []
     try:
@@ -54,6 +66,16 @@ def _ddg(client, query):
     except Exception:
         pass
     import urllib.parse
+    try:
+        t = _jina(client, "https://html.duckduckgo.com/html/?q="
+                  + urllib.parse.quote(query))
+        if t:
+            urls = re.findall(r'\]\((https?://[^)]+)\)', t)
+            urls += re.findall(r'(?:https?://)?(?:www\.)?techpowerup\.com/gpu-specs/[a-z0-9-]+\.c\d+', t)
+            if urls:
+                return ["https://" + u if u.startswith("www.") else u for u in urls]
+    except Exception:
+        pass
     for inst in ("https://searx.be", "https://searx.tiekoetter.com",
                  "https://priv.au", "https://opnxng.com"):
         try:
@@ -88,14 +110,14 @@ def _page(client, url):
     try:
         r = client.get(url, headers=UA, timeout=25, follow_redirects=True)
         t = r.text
-        if re.search(r"_0x[0-9a-f]{4,}|_getPermissionsSnapshot|Access Denied", t):
-            return None  # bot challenge, not content
-        txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S)
-        txt = re.sub(r"<[^>]+>", " ", txt)
-        txt = re.sub(r"[ \t]+", " ", txt)
-        return txt
+        if not re.search(r"_0x[0-9a-f]{4,}|_getPermissionsSnapshot|Access Denied|Forbidden", t):
+            txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S)
+            txt = re.sub(r"<[^>]+>", " ", txt)
+            txt = re.sub(r"[ \t]+", " ", txt)
+            return txt
     except Exception:
-        return None
+        pass
+    return _jina(client, url)
 
 def _wiki_rows(client, name):
     titles = (["List_of_AMD_graphics_products"]
@@ -124,6 +146,12 @@ def _wiki_rows(client, name):
                 break
     return rows
 
+SERIES = [("rtx 50", "GeForce_RTX_50_series"), ("rtx 40", "GeForce_RTX_40_series"),
+          ("rtx 30", "GeForce_RTX_30_series"), ("rtx 20", "GeForce_20_series"),
+          ("rx 9", "RDNA_4"), ("rx 7", "RDNA_3"), ("rx 6", "RDNA_2"),
+          ("mi300", "Instinct_(accelerator)"), ("mi250", "Instinct_(accelerator)"),
+          ("v100", "Tesla_V100")]
+
 def gather(client, name):
     """[(source, text)] best-effort, ordered by reliability."""
     out = []
@@ -131,12 +159,19 @@ def gather(client, name):
     if slug:
         t = _page(client, f"https://www.techpowerup.com/gpu-specs/{slug}")
         if t:
-            out.append((f"techpowerup.com/gpu-specs/{slug}", t[:40000]))
+            out.append((f"techpowerup.com/gpu-specs/{slug} (slug via search; TPU body may be bot-walled)", t[:40000]))
     for u in _ddg(client, f'site:videocardz.net "{name}"')[:1]:
         if "gpu" in u:
             t = _page(client, u)
             if t:
                 out.append((u, t[:40000]))
+    low = name.lower()
+    for key, title in SERIES:
+        if key in low:
+            t = _page(client, "https://en.wikipedia.org/wiki/" + title)
+            if t and len(t) > 2000:
+                out.append((f"en.wikipedia.org/wiki/{title}", t[:60000]))
+            break
     rows = _wiki_rows(client, name)
     if rows:
         out.append(("en.wikipedia.org lists", "\n".join(rows)[:30000]))

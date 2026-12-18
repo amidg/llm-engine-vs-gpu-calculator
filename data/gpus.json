@@ -482,5 +482,23 @@
   "sources": [
    "curated preset (AMD: MI50/MI60 PCIe add-in card)"
   ]
+ },
+ "rtx 4080": {
+  "vram_gb": 16,
+  "mem_bw_gbps": 716.8,
+  "memory_type": "GDDR6X",
+  "bus": "PCIe 4.0 x16",
+  "arch": "Ada Lovelace",
+  "formats": [
+   "PCIe"
+  ],
+  "tdp_w": 320,
+  "msrp_usd": 1199,
+  "quote": "16 716.8 256",
+  "valid": true,
+  "name": "RTX 4080",
+  "sources": [
+   "en.wikipedia.org/wiki/GeForce_RTX_40_series"
+  ]
  }
 }
