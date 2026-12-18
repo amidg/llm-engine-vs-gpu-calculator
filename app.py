@@ -210,7 +210,7 @@ def cfg_label(gpus, gbm, ic):
         gpus, gbm = int(gpus), int(gbm)
     except Exception:
         return None
-    if gpus not in (1, 2, 4, 8) or not (4 <= gbm <= 256):
+    if not (1 <= gpus <= 64) or not (4 <= gbm <= 256):
         return None
     if ic == "NVLink":
         ic = "SXM2"

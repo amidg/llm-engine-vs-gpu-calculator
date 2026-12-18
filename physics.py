@@ -395,7 +395,7 @@ def recommend(model, engine, quant, users, ctx_k, min_tps, ram_in_gb,
         price = spec.get("msrp_usd") or PRICE_EST.get(k) or 0
         fmts = spec.get("formats") or ["PCIe"]
         for fmt in fmts:
-            for n in (1, 2, 4, 8):
+            for n in range(1, 17):
                 config = f"{n}x {fmt} {spec['vram_gb']}"
                 res = check(model, engine, config, quant, users, ctx_k=ctx_k,
                             ram_in_gb=ram_in_gb, nvme_in_gb=nvme_in_gb,

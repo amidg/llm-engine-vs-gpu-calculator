@@ -64,7 +64,7 @@ function renderEntries(){
     const module = e.fmt !== "PCIe";
     return `<div class="entrow">
       <input list="gpulist" value="${e.gpu}" data-i="${i}" data-k="gpu" placeholder="GPU model">
-      <select data-i="${i}" data-k="cards">${[1,2,4,8].map(n=>`<option ${n===e.cards?"selected":""}>${n}</option>`).join("")}</select>
+      <input type="number" min="1" max="64" step="1" value="${e.cards}" data-i="${i}" data-k="cards" title="number of GPUs">
       <select data-i="${i}" data-k="fmt">${fmts.map(f=>`<option ${f===e.fmt?"selected":""}>${f}</option>`).join("")}</select>
       <input type="number" value="${e.price}" min="0" step="10" data-i="${i}" data-k="price" title="$ per card">
       ${module
