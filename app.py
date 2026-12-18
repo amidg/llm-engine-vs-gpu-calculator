@@ -21,12 +21,14 @@ TABLES_FILE = BASE / "data" / "tables.json"
 ARCH_REPOS = {"Qwen4-35B-A3B": "Qwen/Qwen4-35B-A3B-FP8",
               "Qwen3.8-Flash-Next": "Qwen/Qwen3.8-Flash-Next-FP8",
               "Hy4-Flash": "tencent/Hy4-Flash-FP8",
-              "DeepSeek-V4.1-Flash": "deepseek-ai/DeepSeek-V4.1-Flash-1017"}
+              "DeepSeek-V4.1-Flash": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+              "GLM-5.3-Flash": "zai-org/GLM-5.3-Flash"}
 # repos to scan for exact n-gram/PLE table bytes (HF on-disk, via header reads)
 TABLE_REPOS = {"Qwen4-35B-A3B": ["Qwen/Qwen4-35B-A3B", "Qwen/Qwen4-35B-A3B-FP8"],
                "Qwen3.8-Flash-Next": ["Qwen/Qwen3.8-Flash-Next"],
                "Hy4-Flash": ["tencent/Hy4-Flash"],
-               "DeepSeek-V4.1-Flash": ["deepseek-ai/DeepSeek-V4.1-Flash-1017"]}
+               "DeepSeek-V4.1-Flash": ["deepseek-ai/DeepSeek-V4.1-Flash-1017"],
+               "GLM-5.3-Flash": ["zai-org/GLM-5.3-Flash"]}
 FP16ISH = ("BF16", "F16", "F32")
 
 def load_gpus():

@@ -39,7 +39,7 @@ TOLERANCE = 3.0
 SPILL_ENGINES = {"Lapilli", "Maya", "Strata-V100"}
 
 ACTIVE_B = {"Qwen4-35B-A3B": 3.3, "Qwen3.8-Flash-Next": 6.1,
-            "Hy4-Flash": 12.0, "DeepSeek-V4.1-Flash": 17.0}
+            "Hy4-Flash": 12.0, "DeepSeek-V4.1-Flash": 17.0, "GLM-5.3-Flash": 18.0}
 # Curated set: published pack facts per (model, quant). KV bytes/token are NOT
 # here - they derive from HF config.json via kvcalc. "table" is the
 # pack-compressed n-gram/PLE size; HF-official sizes are scanned at runtime
@@ -64,6 +64,13 @@ LAYOUT = {
  "Hy4-Flash": {
    "NVFP4":                 {"pack": 159, "w": 96.6, "table": 63.4, "shards": 1, "ram_reserve": 10},
    "Maya-XS":               {"pack": 44.8, "w": 44.8, "table": 63.4, "shards": 1, "ram_reserve": 12}},
+ "GLM-5.3-Flash": {  # Unsloth published GGUF file sizes (GB); 320B MoE, 18B active
+   "UD-IQ1_S":          {"pack": 93.1, "w": 90.6, "table": 0, "shards": 3, "ram_reserve": 16},
+   "UD-IQ2_XXS":        {"pack": 101.8, "w": 99.0, "table": 0, "shards": 4, "ram_reserve": 16},
+   "UD-IQ3_XXS":        {"pack": 120.4, "w": 117.5, "table": 0, "shards": 4, "ram_reserve": 16},
+   "UD-Q3_K_XL":        {"pack": 147.5, "w": 144.0, "table": 0, "shards": 4, "ram_reserve": 16},
+   "UD-Q4_K_XL":        {"pack": 199.7, "w": 196.0, "table": 0, "shards": 6, "ram_reserve": 16},
+   "BF16":              {"pack": 641.6, "w": 630.0, "table": 0, "shards": 14, "ram_reserve": 16}},
  "DeepSeek-V4.1-Flash": {
    "IQ2_XXS":               {"pack": 192, "w": 80, "table": 110.6, "shards": 1, "ram_reserve": 20},
    "1214-XS":               {"pack": 283, "w": 220, "table": 63, "shards": 6, "ram_reserve": 12},
@@ -71,7 +78,7 @@ LAYOUT = {
 }
 # offline fallback for KV only (live path derives from config.json)
 KV_GB_262K_FP16 = {"Qwen4-35B-A3B": 5.0, "Qwen3.8-Flash-Next": 6.0,
-                   "Hy4-Flash": 3.4, "DeepSeek-V4.1-Flash": 12.1}
+                   "Hy4-Flash": 3.4, "DeepSeek-V4.1-Flash": 12.1, "GLM-5.3-Flash": 6.4}
 KV_BITS = {("Qwen4-35B-A3B", "1CatRT"): 8, ("Qwen4-35B-A3B", "Lapilli"): 8,
            ("Qwen4-35B-A3B", "Maya"): 8, ("Qwen4-35B-A3B", "Strata-V100"): 8,
            ("Hy4-Flash", "Maya"): 8, ("Qwen3.8-Flash-Next", "Strata-V100"): 8,

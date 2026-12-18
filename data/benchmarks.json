@@ -1454,6 +1454,19 @@
      ]
     }
    ]
+  },
+  "GLM-5.3-Flash": {
+   "hf_repos": [
+    "zai-org/GLM-5.3-Flash",
+    "unsloth/GLM-5.3-Flash-GGUF"
+   ],
+   "packs": {
+    "1CatRT": "no published 1CatRT build \u2014 estimates only",
+    "Lapilli": "no published Lapilli build \u2014 estimates only",
+    "Strata-V100": "llama.cpp-compatible GGUF via Strata, 1M context; no V100 benchmark published",
+    "Maya": "GGUF path; no V100 benchmark published"
+   },
+   "cells": []
   }
  }
 }

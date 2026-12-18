@@ -4,7 +4,9 @@ LLM inference speed/RAM/$ calculator for NVIDIA and AMD GPUs (V100 presets + any
 TechPowerUp/Wikipedia LLM lookup). Flat-design UI, FastAPI backend, SQLite store.
 
 Four stages, top to bottom:
-1. Model & requirements — model (text field: curated key or HF repo), n-gram table,
+1. Model & requirements — default-model dropdown (Qwen3.8-Flash-Next, Qwen4-35B-A3B,
+   DeepSeek-V4.1-Flash, GLM-5.3-Flash, Hy4-Flash) plus a text field for curated keys / HF repos;
+   n-gram table,
    users (text field, any count), context, minimum decode t/s. No engine/quant choice
    here: the model card is independent of engines.
 2. Host system — CPU cores, RAM, NVMe inputs (no presets); per-engine core note.

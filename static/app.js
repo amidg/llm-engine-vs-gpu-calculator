@@ -8,8 +8,21 @@ async function init(){
   S = await (await fetch("/api/state")).json();
   $("updated").textContent = "updated " + S.updated;
   fill($("modellist"), Object.keys(S.models));
+  const picks = ["Qwen3.8-Flash-Next", "Qwen4-35B-A3B", "DeepSeek-V4.1-Flash",
+                 "GLM-5.3-Flash", "Hy4-Flash"].filter(k => S.models[k]);
+  $("modelpick").innerHTML = picks.map(k=>`<option>${k}</option>`).join("")
+                            + '<option value="custom">custom / HF repo</option>';
+  $("modelpick").value = $("model").value;
+  $("modelpick").onchange = () => {
+    const v = $("modelpick").value;
+    if(v !== "custom") { $("model").value = v; $("model").dispatchEvent(new Event("input")); }
+  };
   fillDatalist();
-  $("model").oninput = () => { fillTquant(); calcAll(); requestMatrix(); };
+  $("model").oninput = () => {
+    const v = $("model").value.trim();
+    if(![...$("modelpick").options].some(o=>o.value===v)) $("modelpick").value = "custom";
+    fillTquant(); calcAll(); requestMatrix();
+  };
   $("tquant").onchange = () => { calcAll(); requestMatrix(); };
   $("ctx").onchange = () => { calcAll(); requestMatrix(); };
   $("mints").oninput = () => { calcAll(); requestMatrix(); };
@@ -264,8 +277,7 @@ function renderEnt(i,r){
     return `<div class="mx-baseline mono"><b>Architecture floor:</b> weights ${b.weights_gb} GB · KV ${b.kv_gb_user} GB/user @${r.ctx_k}K = ${b.kv_gb_total} GB · table ${b.table_gb} GB · pools VRAM ${b.pools.vram} + RAM ${b.pools.ram} + NVMe ${b.pools.nvme} GB → ${f.all_vram?"fits fully in VRAM":f.vram_ram?"needs RAM tier":f.vram_ram_ssd?"needs SSD streaming":"EXCEEDS ALL POOLS"}</div>`;
   })() : "";
   el.innerHTML = `
-    <h3>${autoName(e)} · ${e.engine||"—"} / ${e.quant||"—"} ${badge(badgeKind)}
-        <span class="sub2">${r.quant||""}</span></h3>
+    <h3>${autoName(e)} · ${e.engine||"—"} / ${e.quant||"—"} ${badge(badgeKind)}</h3>
     <div class="stats">
       <div class="stat"><div class="big mono ${cls}">${fmt(v)}</div>
         <div class="lbl">decode t/s per user${est?" (est. ceiling)":""}</div></div>
